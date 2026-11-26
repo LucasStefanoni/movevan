@@ -1,0 +1,187 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using RotaVan.Api.Infrastructure.Persistence;
+using RotaVan.Api.Modules.Identity.Application;
+using RotaVan.Api.Modules.Identity.Domain;
+using RotaVan.Api.Modules.Legal.Domain;
+
+namespace RotaVan.IntegrationTests.Infra;
+
+/// <summary>
+/// Sobe a API contra um banco SQL Server exclusivo da execução (criado e removido pelos testes).
+/// Servidor padrão: .\SQLEXPRESS; sobrescreva com ROTAVAN_TEST_SQLSERVER.
+/// </summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    public const string AdminEmail = "admin@rotavan.test";
+    public const string AdminSenha = "Admin12345";
+
+    private readonly string _connectionString;
+
+    public ApiFactory()
+    {
+        var servidor = Environment.GetEnvironmentVariable("ROTAVAN_TEST_SQLSERVER") ?? @".\SQLEXPRESS";
+        _connectionString =
+            $"Server={servidor};Database=RotaVan_IT_{Guid.NewGuid():N};Trusted_Connection=True;TrustServerCertificate=True";
+    }
+
+    public EmailCapturado Emails { get; } = new();
+
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter() }
+    };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:RotaVan", _connectionString);
+        builder.UseSetting("Jwt:SigningKey", "chave-de-teste-integracao-com-mais-de-32-bytes!!");
+        builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IEnvioEmail>();
+            services.AddSingleton<IEnvioEmail>(Emails);
+        });
+    }
+
+    public async Task InitializeAsync()
+    {
+        await using var scope = Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+
+        db.DocumentosLegais.AddRange(
+            new DocumentoLegal(TipoDocumentoLegal.TERMOS_USO, "1.0", "Termos de teste", DateTime.UtcNow),
+            new DocumentoLegal(TipoDocumentoLegal.POLITICA_PRIVACIDADE, "1.0", "Política de teste", DateTime.UtcNow));
+        await db.SaveChangesAsync();
+
+        await scope.ServiceProvider.GetRequiredService<IProvisionamentoAdmin>()
+            .ProvisionarAsync("Administrador Teste", AdminEmail, GeradorCpf.Novo(), AdminSenha, CancellationToken.None);
+    }
+
+    public new async Task DisposeAsync()
+    {
+        await using (var scope = Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.EnsureDeletedAsync();
+        }
+        await base.DisposeAsync();
+    }
+
+    public async Task<T> ComBancoAsync<T>(Func<AppDbContext, Task<T>> acao)
+    {
+        await using var scope = Services.CreateAsyncScope();
+        return await acao(scope.ServiceProvider.GetRequiredService<AppDbContext>());
+    }
+
+    public string ConnectionString => _connectionString;
+
+    // ------------------------------------------------------------------ helpers de cenário
+
+    public HttpClient ClienteAutenticado(string accessToken)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
+        return client;
+    }
+
+    public async Task<IReadOnlyList<long>> DocumentosVigentesAsync()
+    {
+        var docs = await CreateClient().GetFromJsonAsync<List<DocumentoVigente>>("/api/v1/legal/documentos-vigentes", Json);
+        return docs!.Select(d => d.Id).ToList();
+    }
+
+    public async Task<Conta> RegistrarAsync(TipoUsuario tipo, string senha = "Senha12345")
+    {
+        var email = $"{tipo.ToString().ToLowerInvariant()}.{Guid.NewGuid():N}@rotavan.test";
+        var resposta = await CreateClient().PostAsJsonAsync("/api/v1/auth/register", new
+        {
+            tipoUsuario = tipo.ToString(),
+            nomeCompleto = $"Teste {tipo}",
+            email,
+            cpf = GeradorCpf.Novo(),
+            senha,
+            documentosAceitos = await DocumentosVigentesAsync()
+        }, Json);
+        await Garantir(resposta, System.Net.HttpStatusCode.Created);
+        var registro = (await resposta.Content.ReadFromJsonAsync<RegistroResponse>(Json))!;
+        return new Conta(registro.Id, email, senha);
+    }
+
+    public async Task<TokensResponse> LoginAsync(string email, string senha)
+    {
+        var resposta = await CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { email, senha }, Json);
+        await Garantir(resposta, System.Net.HttpStatusCode.OK);
+        return (await resposta.Content.ReadFromJsonAsync<TokensResponse>(Json))!;
+    }
+
+    public async Task<HttpClient> ClienteAdminAsync() =>
+        ClienteAutenticado((await LoginAsync(AdminEmail, AdminSenha)).AccessToken);
+
+    public static async Task Garantir(HttpResponseMessage resposta, System.Net.HttpStatusCode esperado)
+    {
+        if (resposta.StatusCode != esperado)
+            Assert.Fail($"Esperado {(int)esperado}, recebido {(int)resposta.StatusCode}: " +
+                        await resposta.Content.ReadAsStringAsync());
+    }
+
+    private sealed record DocumentoVigente(long Id);
+}
+
+public sealed record Conta(long Id, string Email, string Senha);
+
+[CollectionDefinition(Nome)]
+public sealed class ApiCollection : ICollectionFixture<ApiFactory>
+{
+    public const string Nome = "api";
+}
+
+public sealed class EmailCapturado : IEnvioEmail
+{
+    private readonly ConcurrentQueue<(string Para, string Assunto, string Corpo)> _mensagens = new();
+
+    public Task EnviarAsync(string destinatario, string assunto, string corpo, CancellationToken ct)
+    {
+        _mensagens.Enqueue((destinatario, assunto, corpo));
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyList<(string Para, string Assunto, string Corpo)> Para(string email) =>
+        _mensagens.Where(m => m.Para.Equals(email, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    /// <summary>O token é a última linha do corpo da mensagem de recuperação.</summary>
+    public string UltimoTokenRecuperacao(string email) =>
+        Para(email).Last().Corpo.Split('\n', StringSplitOptions.RemoveEmptyEntries).Last().Trim();
+}
+
+public static class GeradorCpf
+{
+    public static string Novo()
+    {
+        while (true)
+        {
+            var digitos = Enumerable.Range(0, 9).Select(_ => Random.Shared.Next(10)).ToList();
+            if (digitos.Distinct().Count() == 1) continue;
+            digitos.Add(Digito(digitos));
+            digitos.Add(Digito(digitos));
+            return string.Concat(digitos);
+        }
+
+        static int Digito(List<int> base_)
+        {
+            var soma = 0;
+            for (var i = 0; i < base_.Count; i++) soma += base_[i] * (base_.Count + 1 - i);
+            var resto = soma % 11;
+            return resto < 2 ? 0 : 11 - resto;
+        }
+    }
+}

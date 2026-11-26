@@ -1,0 +1,95 @@
+# RotaVan — Plataforma de Acompanhamento de Transporte Escolar
+
+Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e app Flutter
+(responsável e motorista).
+
+- Especificação: [`docs/especificacao/`](docs/especificacao/)
+- Decisões de implementação: [`docs/decisoes.md`](docs/decisoes.md)
+- Regras para quem desenvolve (pessoas e IA): [`AGENTS.md`](AGENTS.md)
+
+## Estado atual
+
+| Fase | Situação |
+|---|---|
+| 0 — Fundação | Estrutura, solution .NET, testes. CI, Docker, Angular e Flutter ainda não criados. |
+| 1 — Identidade | Backend pronto: cadastro, login, refresh rotativo, logout, recuperação de senha, aceite legal, aprovação/rejeição com código de motorista, parâmetros e auditoria. |
+| 2 a 8 | Não iniciadas. |
+
+## Estrutura
+
+```
+src/
+  Api/RotaVan.Api/
+    Modules/
+      Identity/        usuários, sessões, JWT, recuperação de senha
+      SchoolTransport/ motorista e código de 4 dígitos (passageiros, vínculos… nas próximas fases)
+      Administration/  aprovação de cadastros, parâmetros, auditoria
+      Legal/           documentos legais versionados e aceites
+      Notifications/   outbox
+    Infrastructure/    DbContext, migrations, wiring HTTP
+  BuildingBlocks/RotaVan.BuildingBlocks/  erros, CPF/e-mail, usuário atual, correlation ID
+tests/
+  RotaVan.UnitTests/          regras de domínio e validações
+  RotaVan.IntegrationTests/   API + SQL Server real (banco temporário por execução)
+  RotaVan.ArchitectureTests/  dependências entre camadas
+frontend/admin-angular, frontend/mobile-flutter   (a criar)
+docs/, deploy/
+```
+
+## Rodando localmente
+
+Pré-requisitos: .NET SDK 9, SQL Server (Express serve) acessível em `.\SQLEXPRESS` com autenticação do Windows.
+
+```powershell
+dotnet tool restore
+```
+
+```powershell
+dotnet user-secrets set "Jwt:SigningKey" "<chave aleatória com 32+ caracteres>" --project src/Api/RotaVan.Api
+```
+
+```powershell
+dotnet run --project src/Api/RotaVan.Api --launch-profile http
+```
+
+Em Development a API aplica as migrations no banco `RotaVan_Dev` e publica documentos legais de rascunho.
+OpenAPI: `http://localhost:5053/openapi/v1.json`.
+
+### Administrador inicial
+
+Nunca por cadastro público nem com credencial versionada:
+
+```powershell
+$env:ROTAVAN_ADMIN_NOME="Nome"; $env:ROTAVAN_ADMIN_EMAIL="admin@exemplo.com"; $env:ROTAVAN_ADMIN_CPF="<cpf>"; dotnet run --project src/Api/RotaVan.Api -- provisionar-admin
+```
+
+A senha é pedida no console (ou lida de `ROTAVAN_ADMIN_SENHA`).
+
+### Migrations
+
+```powershell
+dotnet ef migrations add <Nome> -p src/Api/RotaVan.Api -o Infrastructure/Persistence/Migrations
+```
+
+## Testes
+
+```powershell
+dotnet test
+```
+
+Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLEXPRESS`
+(outro servidor: variável `ROTAVAN_TEST_SQLSERVER`).
+
+## Endpoints da Fase 1 (`/api/v1`)
+
+| Método | Rota | Acesso |
+|---|---|---|
+| GET | `/legal/documentos-vigentes` | público |
+| POST | `/auth/register`, `/auth/login`, `/auth/refresh` | público (rate limit) |
+| POST | `/auth/password/forgot`, `/auth/password/reset` | público (rate limit) |
+| POST | `/auth/logout` | autenticado |
+| GET/PATCH | `/me` | autenticado (inclusive pendente) |
+| GET | `/admin/cadastros-pendentes`, `/admin/usuarios/{id}` | ADMINISTRADOR |
+| POST | `/admin/usuarios/{id}/aprovar`, `/admin/usuarios/{id}/rejeitar` | ADMINISTRADOR |
+| GET/PUT | `/admin/parametros` | ADMINISTRADOR |
+| GET | `/admin/auditoria` | ADMINISTRADOR |

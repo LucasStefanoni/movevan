@@ -1,0 +1,403 @@
+ADENDO À ESPECIFICAÇÃO TÉCNICA
+PLATAFORMA DE ACOMPANHAMENTO DE TRANSPORTE ESCOLAR
+
+Versão: 2.0 — Complemento técnico
+Data: 25/11/2026
+
+============================================================
+19. DEFINIÇÃO DOS ENDPOINTS DA API REST
+============================================================
+
+A plataforma utilizará uma única API REST, desenvolvida em ASP.NET Core, compartilhada entre o aplicativo Flutter e o painel administrativo Angular.
+
+O acesso aos recursos será controlado pelo perfil do usuário autenticado, pelas permissões e pela propriedade dos registros.
+
+Prefixo padrão: /api/v1
+
+19.1. ENDPOINTS DE PASSAGEIROS
+
+GET    /passageiros
+       Listar passageiros do responsável autenticado.
+
+GET    /passageiros/{id}
+       Consultar passageiro.
+
+POST   /passageiros
+       Cadastrar passageiro.
+
+PUT    /passageiros/{id}
+       Atualizar dados do passageiro.
+
+PATCH  /passageiros/{id}/ativar
+       Reativar passageiro.
+
+PATCH  /passageiros/{id}/desativar
+       Desativar passageiro.
+
+O responsável autenticado será identificado pelo JWT.
+A API não deverá confiar em um ResponsavelUsuarioId enviado pelo aplicativo.
+
+19.2. ENDPOINTS DE ENDEREÇO
+
+GET    /passageiros/{id}/endereco
+       Consultar endereço.
+
+POST   /passageiros/{id}/endereco
+       Cadastrar endereço.
+
+PUT    /passageiros/{id}/endereco
+       Atualizar endereço e ponto de embarque.
+
+Cada passageiro terá um único endereço no MVP.
+
+As coordenadas de latitude e longitude deverão representar o ponto exato de embarque, como a portaria do condomínio ou o local de coleta.
+
+19.3. ENDPOINTS DE VÍNCULOS
+
+POST   /vinculos
+       Solicitar vínculo com motorista.
+
+GET    /vinculos/passageiro/{passageiroId}
+       Consultar vínculo e solicitações do passageiro.
+
+GET    /vinculos/{id}
+       Consultar detalhes do vínculo.
+
+PATCH  /vinculos/{id}/cancelar
+       Cancelar solicitação pendente.
+
+Exemplo de solicitação:
+
+POST /api/v1/vinculos
+
+{
+  "passageiroId": 125,
+  "codigoMotorista": "4821"
+}
+
+A API deverá validar se:
+- O passageiro pertence ao responsável autenticado.
+- O motorista existe e está aprovado e ativo.
+- Não existe outra solicitação pendente.
+- Não existe vínculo incompatível com a solicitação.
+
+19.4. ENDPOINTS ADMINISTRATIVOS
+
+GET    /admin/vinculos
+       Listar solicitações de vínculo.
+
+GET    /admin/vinculos/{id}
+       Consultar solicitação.
+
+POST   /admin/vinculos/{id}/aprovar
+       Aprovar vínculo ou troca.
+
+POST   /admin/vinculos/{id}/rejeitar
+       Rejeitar solicitação.
+
+Apenas usuários com perfil ADMINISTRADOR poderão acessar esses recursos.
+
+Na rejeição, o motivo deverá ser obrigatório.
+
+O administrador responsável pela decisão será identificado pelo JWT, nunca por um ID informado pelo frontend.
+
+19.5. PADRÃO DE RESPOSTAS HTTP
+
+200 - Consulta ou atualização realizada.
+201 - Cadastro ou solicitação criada.
+204 - Operação concluída sem conteúdo de resposta.
+400 - Dados inválidos.
+401 - Usuário não autenticado.
+403 - Usuário sem permissão.
+404 - Registro não encontrado ou não acessível.
+409 - Conflito de negócio, como capacidade esgotada.
+500 - Erro inesperado.
+
+Os erros deverão seguir o padrão ProblemDetails, garantindo consistência entre os endpoints.
+
+
+============================================================
+20. ORGANIZAÇÃO DOS SERVIÇOS NO BACKEND
+============================================================
+
+As regras de negócio deverão ficar nos serviços da camada Application, mantendo os Controllers responsáveis pela comunicação HTTP.
+
+Estrutura sugerida:
+
+SchoolTransport/
+    Domain/
+        Entities/
+            Passageiro.cs
+            Endereco.cs
+            VinculoMotoristaPassageiro.cs
+
+    Application/
+        DTOs/
+            Passageiro/
+            Endereco/
+            Vinculo/
+
+        Interfaces/
+            IPassageiroService.cs
+            IEnderecoService.cs
+            IVinculoService.cs
+
+        Services/
+            PassageiroService.cs
+            EnderecoService.cs
+            VinculoService.cs
+
+    Infrastructure/
+        Repositories/
+            PassageiroRepository.cs
+            EnderecoRepository.cs
+            VinculoRepository.cs
+
+    Presentation/
+        Controllers/
+            PassageirosController.cs
+            EnderecosController.cs
+            VinculosController.cs
+            AdminVinculosController.cs
+
+Serviços separados facilitam manutenção, testes unitários e evolução independente das funcionalidades.
+
+
+============================================================
+21. AUDITORIA E RASTREABILIDADE
+============================================================
+
+As operações administrativas e as alterações críticas deverão gerar registros de auditoria.
+
+A auditoria deverá registrar, no mínimo:
+
+- Usuário responsável pela operação.
+- Tipo de operação executada.
+- Entidade e identificador afetados.
+- Data e hora da operação em UTC.
+- Valores anteriores e posteriores, quando aplicável.
+- Motivo da operação, quando necessário.
+
+Operações que obrigatoriamente deverão ser auditadas:
+
+- Aprovação e rejeição de usuários.
+- Aprovação e rejeição de vínculos.
+- Troca de motorista.
+- Bloqueio e desativação de contas.
+- Alterações administrativas relevantes.
+- Encerramento administrativo de vínculos.
+
+Os registros de auditoria deverão ser preservados e não poderão ser apagados por operações comuns da aplicação.
+
+
+============================================================
+22. OUTBOX E CONSISTÊNCIA DAS NOTIFICAÇÕES
+============================================================
+
+As notificações deverão utilizar o padrão Outbox para garantir consistência entre as alterações realizadas no banco de dados e os eventos enviados aos usuários.
+
+Quando uma operação crítica for concluída, o evento correspondente deverá ser gravado na mesma transação SQL.
+
+Exemplo: na aprovação de uma troca de motorista, a transação deverá:
+
+1. Encerrar o vínculo anterior.
+2. Encerrar o acompanhamento anterior.
+3. Aprovar o novo vínculo.
+4. Registrar a auditoria.
+5. Registrar os eventos na Outbox.
+6. Confirmar a transação.
+
+Após o commit, um processo em segundo plano será responsável por consumir os eventos e enviar as notificações via Firebase Cloud Messaging ou SignalR.
+
+O processo deverá possuir:
+
+- Controle de tentativas.
+- Política de retry.
+- Registro de falhas.
+- Idempotência para evitar notificações duplicadas.
+- Monitoramento de eventos não processados.
+
+
+============================================================
+23. COMPLEMENTOS DA SESSÃO DE ACOMPANHAMENTO
+============================================================
+
+A tabela SessaoAcompanhamento deverá armazenar um snapshot do endereço de embarque no momento da criação da sessão.
+
+Campos recomendados:
+
+DestinoLatitude:
+Latitude do ponto de embarque.
+
+DestinoLongitude:
+Longitude do ponto de embarque.
+
+DestinoEnderecoSnapshot:
+Descrição do endereço no momento da sessão.
+
+DataUltimaLocalizacao:
+Data e hora da última localização válida.
+
+EtaAtualMinutos:
+ETA calculado atualmente.
+
+EtaCalculadoEm:
+Data e hora do último cálculo de ETA.
+
+Também será necessário definir os campos de controle da espera prolongada e dos alertas enviados.
+
+A sessão deverá preservar as informações originais mesmo que o responsável altere posteriormente o endereço cadastrado.
+
+
+============================================================
+24. PARAMETRIZAÇÃO DO SISTEMA
+============================================================
+
+Os limites operacionais não deverão ficar espalhados pelo código-fonte ou fixados permanentemente em procedures.
+
+Deverá existir uma estrutura de parâmetros do sistema, permitindo alterações administrativas e controladas.
+
+Parâmetros iniciais:
+
+Capacidade máxima por motorista: 20 passageiros.
+Intervalo de atualização GPS: 10 segundos.
+Intervalo de recálculo do ETA: 30 segundos.
+Tempo para notificação de espera prolongada: 60 minutos.
+Retenção do histórico GPS: 7 dias.
+Primeiro alerta de chegada: 10 minutos.
+Segundo alerta de chegada: 5 minutos.
+Terceiro alerta de chegada: 2 minutos.
+
+A alteração desses parâmetros deverá ser auditada e respeitar limites técnicos e operacionais.
+
+
+============================================================
+25. ESTRATÉGIA DE TESTES
+============================================================
+
+Antes de considerar os módulos prontos para produção, deverão ser realizados testes automatizados e testes de integração.
+
+25.1. TESTES UNITÁRIOS
+
+- Cadastro e atualização de passageiros.
+- Validação de propriedade dos passageiros.
+- Validação de endereços.
+- Solicitação de vínculos.
+- Aprovação e rejeição.
+- Regras de capacidade.
+- Controle dos estados das sessões.
+
+25.2. TESTES DE INTEGRAÇÃO
+
+- Comunicação entre API e SQL Server.
+- Autenticação e autorização por perfil.
+- Execução das procedures.
+- Integração com Firebase.
+- Integração com SignalR.
+- Integração com Google Maps.
+
+25.3. TESTES DE CONCORRÊNCIA
+
+- Dois administradores aprovando simultaneamente solicitações para a última vaga de um motorista.
+- Duas solicitações de vínculo simultâneas para o mesmo passageiro.
+- Aprovação simultânea de solicitações incompatíveis.
+- Cancelamento de solicitação durante uma tentativa de aprovação.
+- Garantia de rollback em falhas durante a troca de motorista.
+
+25.4. TESTES DE DISPOSITIVOS
+
+- GPS com aplicativo em segundo plano.
+- GPS com tela bloqueada.
+- Interrupção de conexão.
+- Retomada do compartilhamento.
+- Consumo de bateria.
+- Comportamento em dispositivos Android e iOS.
+
+
+============================================================
+26. PENDÊNCIAS E DEFINIÇÕES EM ABERTO
+============================================================
+
+Esta seção reúne os pontos que ainda precisam ser definidos, revisados ou validados antes de considerar a especificação técnica completamente fechada.
+
+26.1. DECISÕES FUNCIONAIS PENDENTES
+
+[ ] Definir todos os campos obrigatórios e opcionais do cadastro do responsável.
+
+[ ] Definir quais documentos serão exigidos do motorista para aprovação administrativa.
+
+[ ] Confirmar se modelo, placa e ano são suficientes para o cadastro do veículo no MVP.
+
+[ ] Definir se haverá necessidade de armazenar documentação e validade dos documentos do veículo e do motorista.
+
+[ ] Confirmar o limite inicial de uma hora para a notificação de espera prolongada.
+
+[ ] Definir o procedimento operacional caso os 9.999 códigos de motorista sejam esgotados, mantendo a regra atual de não reutilização.
+
+
+26.2. REVISÕES TÉCNICAS PENDENTES
+
+[ ] Revisar as procedures SQL de solicitação, aprovação, rejeição e cancelamento de vínculos.
+
+[ ] Garantir que a aprovação revalide a propriedade do passageiro e a situação atual do motorista.
+
+[ ] Padronizar o protocolo de bloqueios SQL para evitar condições de corrida e deadlocks.
+
+[ ] Implementar a capacidade máxima por motorista utilizando parâmetro configurável.
+
+[ ] Revisar os estados e os campos de decisão dos vínculos, distinguindo aprovação e rejeição.
+
+[ ] Definir completamente os campos da tabela SessaoAcompanhamento, incluindo snapshot do endereço e controle de ETA.
+
+[ ] Implementar auditoria integrada às operações críticas.
+
+[ ] Implementar Outbox, processamento em background, retries e idempotência.
+
+[ ] Definir paginação, filtros e ordenação dos endpoints.
+
+[ ] Padronizar os contratos DTO e as respostas de erro da API.
+
+
+26.3. REVISÕES JURÍDICAS E DE INFRAESTRUTURA
+
+[ ] Submeter Termos de Uso e Política de Privacidade à revisão jurídica.
+
+[ ] Validar as bases legais aplicáveis ao tratamento de dados de crianças e localização.
+
+[ ] Definir o provedor de e-mail transacional.
+
+[ ] Definir ambientes de desenvolvimento, homologação e produção.
+
+[ ] Definir estratégia de deploy, monitoramento, backups e restauração.
+
+[ ] Configurar controle de custos e limites da Google Maps Platform.
+
+[ ] Validar permissões e funcionamento do GPS em segundo plano nos dispositivos Android e iOS.
+
+
+26.4. IMPLEMENTAÇÕES E TESTES AINDA NÃO CONCLUÍDOS
+
+[ ] Executar e revisar os scripts SQL em uma instância de desenvolvimento.
+
+[ ] Criar testes unitários e de integração dos módulos.
+
+[ ] Executar testes de concorrência e rollback das operações críticas.
+
+[ ] Criar e validar a documentação OpenAPI/Swagger.
+
+[ ] Definir estratégia de versionamento e migrações do banco.
+
+[ ] Validar o fluxo completo entre Flutter, Angular, API, SQL Server, SignalR e FCM.
+
+[ ] Implementar e validar o processo diário de limpeza do histórico GPS com retenção de sete dias.
+
+[ ] Validar a experiência completa de acompanhamento, incluindo interrupção e retomada do GPS.
+
+
+CRITÉRIO DE CONCLUSÃO
+
+A especificação poderá ser considerada tecnicamente fechada quando as decisões funcionais estiverem aprovadas, as regras críticas tiverem sido revisadas, os requisitos jurídicos e de infraestrutura estiverem encaminhados e os scripts, contratos e testes tiverem sido validados em ambiente controlado.
+
+OBSERVAÇÃO
+
+Os scripts SQL e os contratos apresentados até agora são bases iniciais de implementação. Eles ainda precisam de revisão e testes antes de serem considerados prontos para produção.

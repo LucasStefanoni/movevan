@@ -1,0 +1,19 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+TestResults/
+App_Data/
+appsettings.*.local.json
+.env
+*.env
+
+# Flutter / Angular (quando criados)
+node_modules/
+dist/
+.angular/
+.dart_tool/
+build/
