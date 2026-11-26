@@ -26,9 +26,16 @@ public sealed record VinculoDto(
     string? MotivoEncerramento,
     MotoristaParaResponsavelDto? Motorista);
 
+/// <summary>ANTIGOS (padrão) atende a fila por ordem de chegada; RECENTES serve para consultar o histórico.</summary>
+public enum OrdemVinculos
+{
+    ANTIGOS,
+    RECENTES
+}
+
 public sealed record FiltroVinculosAdmin(
     StatusVinculo? Status, long? MotoristaId, long? PassageiroId, string? CodigoMotorista,
-    int Pagina = 1, int TamanhoPagina = 20);
+    OrdemVinculos Ordem = OrdemVinculos.ANTIGOS, int Pagina = 1, int TamanhoPagina = 20);
 
 public sealed record VinculoResumoAdminDto(
     long Id,

@@ -16,6 +16,22 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Painel administrativo (Angular)
+
+- Angular 21 (LTS até mai/2027), standalone, signals e zoneless; Angular Material 21; testes com Vitest.
+  O Angular 22 já existia, mas o 21 foi escolhido pela janela de suporte e maturidade.
+- **Sessão no navegador:** access token só em memória; refresh token em `sessionStorage` (vale para a aba e
+  some ao fechá-la). É exposto a XSS, como qualquer armazenamento acessível por JavaScript; a alternativa mais
+  forte é um cookie `httpOnly` + `SameSite=Strict` emitido pela API para o painel, o que exige mudança no backend.
+  **[confirmar]** — recomendado tratar na Fase 7 junto com CSP no Nginx.
+- Mesmo domínio para painel e API (proxy no dev, Nginx em produção): sem CORS.
+- Backend: `GET /admin/usuarios` (busca por nome/e-mail/CPF, filtros de situação e perfil, ordenação) para a
+  gestão de contas, e `ordem=ANTIGOS|RECENTES` em `GET /admin/vinculos`.
+- Operador da decisão aparece como "usuário #id" (não há listagem de administradores; normalmente é um só).
+- O ponto de embarque é mostrado em coordenadas, sem link para mapas externos, para não enviar a localização de
+  uma criança a terceiros sem necessidade. Um mapa embutido pode vir depois. **[confirmar]**
+- Bundle inicial ~148 kB transferidos (632 kB brutos); orçamento de aviso ajustado para 800 kB.
+
 ## 2026-11-26 — Fase 6 (ETA e notificações)
 
 ### Provedores externos (simuladores aprovados pelo dono do produto)

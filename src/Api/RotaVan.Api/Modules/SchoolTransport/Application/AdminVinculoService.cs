@@ -51,8 +51,10 @@ internal sealed class AdminVinculoService(
             query = query.Where(x => x.c.Codigo == filtro.CodigoMotorista.Trim());
 
         var total = await query.CountAsync(ct);
+        query = filtro.Ordem == OrdemVinculos.RECENTES
+            ? query.OrderByDescending(x => x.v.DataSolicitacao).ThenByDescending(x => x.v.Id)
+            : query.OrderBy(x => x.v.DataSolicitacao).ThenBy(x => x.v.Id);
         var itens = await query
-            .OrderBy(x => x.v.DataSolicitacao).ThenBy(x => x.v.Id)
             .Skip(pagina.Skip).Take(pagina.TamanhoNormalizado)
             .Select(x => new VinculoResumoAdminDto(
                 x.v.Id, x.v.Status, x.v.DataSolicitacao, x.p.Id, x.p.NomeCompleto, x.r.Id, x.r.NomeCompleto,

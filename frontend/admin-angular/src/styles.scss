@@ -1,0 +1,58 @@
+@use '@angular/material' as mat;
+
+html {
+  height: 100%;
+  @include mat.theme(
+    (
+      color: (
+        primary: mat.$azure-palette,
+        tertiary: mat.$blue-palette,
+      ),
+      typography: Roboto,
+      density: -1,
+    )
+  );
+}
+
+body {
+  color-scheme: light;
+  background-color: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: var(--mat-sys-body-medium);
+  margin: 0;
+  height: 100%;
+}
+
+h1 { font: var(--mat-sys-headline-small); margin: 8px 0 16px; }
+h2 { font: var(--mat-sys-title-large); margin: 24px 0 12px; }
+
+/* Barra de filtros das listagens */
+.filtros { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; }
+
+/* Tabelas largas rolam na horizontal em telas estreitas (tablet) */
+.tabela-rolagem { overflow-x: auto; }
+.tabela-rolagem table { width: 100%; }
+.tabela-rolagem th.mat-mdc-header-cell, .tabela-rolagem td.mat-mdc-cell { white-space: nowrap; padding-right: 16px; }
+.linha-clicavel { cursor: pointer; }
+.linha-clicavel:hover, .linha-clicavel:focus-visible { background: var(--mat-sys-surface-container); outline: none; }
+.vazio { padding: 24px 16px; color: var(--mat-sys-on-surface-variant); }
+
+/* Telas de detalhe: campos em grade responsiva */
+/* Especificidade maior que a do .mat-mdc-card-content do Material, que é carregado depois. */
+.mat-mdc-card-content.grade-campos, .grade-campos {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; padding-top: 8px;
+}
+
+/* Ações que removem acesso ou dados */
+.botao-destrutivo.mat-mdc-unelevated-button:not(:disabled) {
+  --mat-button-filled-container-color: var(--mat-sys-error);
+  --mat-button-filled-label-text-color: var(--mat-sys-on-error);
+}
+.botao-destrutivo.mat-mdc-outlined-button:not(:disabled) {
+  --mat-button-outlined-label-text-color: var(--mat-sys-error);
+  --mat-button-outlined-outline-color: var(--mat-sys-error);
+}
+
+.snack-erro { --mat-snack-bar-container-color: var(--mat-sys-error-container); --mat-snack-bar-supporting-text-color: var(--mat-sys-on-error-container); }
+
+mat-card + mat-card { margin-top: 0; }

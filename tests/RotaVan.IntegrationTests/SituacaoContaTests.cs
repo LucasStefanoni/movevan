@@ -151,6 +151,32 @@ public class SituacaoContaTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Listagem_de_usuarios_filtra_busca_e_ordena()
+    {
+        var nome = $"Busca {Guid.NewGuid():N}"[..20];
+        var conta = await api.RegistrarAsync(TipoUsuario.MOTORISTA);
+        var admin = await api.ClienteAdminAsync();
+        await admin.PostAsync($"/api/v1/admin/usuarios/{conta.Id}/aprovar", null);
+        var cliente = api.ClienteAutenticado((await api.LoginAsync(conta.Email, conta.Senha)).AccessToken);
+        await cliente.PatchAsJsonAsync("/api/v1/me", new { nomeCompleto = nome });
+
+        async Task<RotaVan.BuildingBlocks.Common.PaginaResultado<CadastroResumoDto>> Listar(string query) =>
+            (await admin.GetFromJsonAsync<RotaVan.BuildingBlocks.Common.PaginaResultado<CadastroResumoDto>>(
+                $"/api/v1/admin/usuarios?{query}", ApiFactory.Json))!;
+
+        Assert.Single((await Listar($"busca={Uri.EscapeDataString(nome)}")).Itens, u => u.Id == conta.Id);
+        Assert.Single((await Listar($"busca={Uri.EscapeDataString(conta.Email.ToUpperInvariant())}")).Itens);
+        Assert.Empty((await Listar($"busca={Uri.EscapeDataString(nome)}&status=PENDENTE")).Itens);
+        Assert.Empty((await Listar($"busca={Uri.EscapeDataString(nome)}&tipoUsuario=RESPONSAVEL")).Itens);
+
+        var porNome = await Listar("ordem=NOME&tamanhoPagina=100");
+        Assert.DoesNotContain(porNome.Itens, u => u.TipoUsuario == TipoUsuario.ADMINISTRADOR);
+
+        var recentes = await Listar("tamanhoPagina=100");
+        Assert.True(recentes.Itens.Zip(recentes.Itens.Skip(1)).All(p => p.First.DataCadastro >= p.Second.DataCadastro));
+    }
+
+    [Fact]
     public async Task Administrador_nao_pode_ser_suspenso_pela_api()
     {
         var adminId = await api.ComBancoAsync(db =>

@@ -28,9 +28,22 @@ public sealed record DecisaoCadastroResponse(long Id, StatusCadastro StatusCadas
 
 public sealed record AlterarSituacaoContaRequest(string? Motivo);
 
+public enum OrdemUsuarios
+{
+    RECENTES,
+    ANTIGOS,
+    NOME
+}
+
+/// <summary>Busca por nome, e-mail ou CPF (só dígitos). Administradores não aparecem.</summary>
+public sealed record FiltroUsuarios(StatusCadastro? Status, TipoUsuario? TipoUsuario, string? Busca,
+    OrdemUsuarios Ordem = OrdemUsuarios.RECENTES, int Pagina = 1, int TamanhoPagina = 20);
+
 public interface IAprovacaoCadastroService
 {
     Task<PaginaResultado<CadastroResumoDto>> ListarPendentesAsync(FiltroCadastrosPendentes filtro, CancellationToken ct);
+    /// <summary>Gestão de contas (spec 11): todos os responsáveis e motoristas, com filtros e ordenação.</summary>
+    Task<PaginaResultado<CadastroResumoDto>> ListarUsuariosAsync(FiltroUsuarios filtro, CancellationToken ct);
     Task<CadastroDetalheDto> ObterAsync(long usuarioId, CancellationToken ct);
     Task<DecisaoCadastroResponse> AprovarAsync(long usuarioId, CancellationToken ct);
     Task<DecisaoCadastroResponse> RejeitarAsync(long usuarioId, RejeitarCadastroRequest request, CancellationToken ct);
@@ -73,6 +86,37 @@ internal sealed class AprovacaoCadastroService(
 
         return new PaginaResultado<CadastroResumoDto>(itens, pagina.PaginaNormalizada, pagina.TamanhoNormalizado,
             total);
+    }
+
+    public async Task<PaginaResultado<CadastroResumoDto>> ListarUsuariosAsync(FiltroUsuarios filtro, CancellationToken ct)
+    {
+        var pagina = new PaginaRequest(filtro.Pagina, filtro.TamanhoPagina);
+        var query = db.Usuarios.AsNoTracking().Where(u => u.TipoUsuario != TipoUsuario.ADMINISTRADOR);
+        if (filtro.Status is { } status) query = query.Where(u => u.StatusCadastro == status);
+        if (filtro.TipoUsuario is { } tipo) query = query.Where(u => u.TipoUsuario == tipo);
+
+        var busca = filtro.Busca?.Trim();
+        if (!string.IsNullOrEmpty(busca))
+        {
+            var emailBusca = busca.ToUpperInvariant();
+            var digitos = new string(busca.Where(char.IsAsciiDigit).ToArray());
+            query = query.Where(u => u.NomeCompleto.Contains(busca) || u.EmailNormalizado.Contains(emailBusca) ||
+                                     (digitos.Length >= 3 && u.Cpf.Contains(digitos)));
+        }
+
+        query = filtro.Ordem switch
+        {
+            OrdemUsuarios.NOME => query.OrderBy(u => u.NomeCompleto).ThenBy(u => u.Id),
+            OrdemUsuarios.ANTIGOS => query.OrderBy(u => u.DataCadastro).ThenBy(u => u.Id),
+            _ => query.OrderByDescending(u => u.DataCadastro).ThenByDescending(u => u.Id)
+        };
+
+        var total = await query.CountAsync(ct);
+        var itens = await query.Skip(pagina.Skip).Take(pagina.TamanhoNormalizado)
+            .Select(u => new CadastroResumoDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.Telefone, u.TipoUsuario,
+                u.StatusCadastro, u.DataCadastro))
+            .ToListAsync(ct);
+        return new PaginaResultado<CadastroResumoDto>(itens, pagina.PaginaNormalizada, pagina.TamanhoNormalizado, total);
     }
 
     public async Task<CadastroDetalheDto> ObterAsync(long usuarioId, CancellationToken ct)

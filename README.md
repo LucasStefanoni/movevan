@@ -18,6 +18,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 4 — GPS | Backend pronto: sessão de compartilhamento, ingestão em lote com filtro de qualidade, leitura autorizada, SignalR e limpeza diária. Rastreamento em segundo plano fica no app Flutter. |
 | 5 — Acompanhamento | Backend pronto: sessão por passageiro com snapshot do destino, estados com GPS, embarque, cancelamento, espera prolongada (resposta) e encerramento pelos demais fluxos. |
 | 6 — ETA/Notificações | Backend pronto com simuladores: ETA por rota (matriz por motorista), alertas 10/5/2 idempotentes, espera de 1 h, outbox com retry, push FCM, histórico e monitoramento. Integrações Google/Firebase escritas, a validar com chaves reais. |
+| Painel Angular | Pronto: filas de cadastros e vínculos, gestão de contas, parâmetros, auditoria e monitoramento. Ver [`frontend/admin-angular/README.md`](frontend/admin-angular/README.md). |
+| App Flutter | Não iniciado (SDK não instalado). |
 | 7 a 8 | Não iniciadas. |
 
 ## Estrutura
@@ -37,7 +39,8 @@ tests/
   RotaVan.UnitTests/          regras de domínio e validações
   RotaVan.IntegrationTests/   API + SQL Server real (banco temporário por execução)
   RotaVan.ArchitectureTests/  dependências entre camadas
-frontend/admin-angular, frontend/mobile-flutter   (a criar)
+frontend/admin-angular     painel administrativo (Angular 21)
+frontend/mobile-flutter    (a criar)
 docs/, deploy/
 ```
 

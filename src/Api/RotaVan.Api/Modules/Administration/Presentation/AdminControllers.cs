@@ -16,6 +16,10 @@ public sealed class AdminCadastrosController(IAprovacaoCadastroService servico) 
     public Task<PaginaResultado<CadastroResumoDto>> ListarPendentes([FromQuery] FiltroCadastrosPendentes filtro,
         CancellationToken ct) => servico.ListarPendentesAsync(filtro, ct);
 
+    [HttpGet("usuarios")]
+    public Task<PaginaResultado<CadastroResumoDto>> ListarUsuarios([FromQuery] FiltroUsuarios filtro, CancellationToken ct) =>
+        servico.ListarUsuariosAsync(filtro, ct);
+
     [HttpGet("usuarios/{id:long}")]
     public Task<CadastroDetalheDto> Obter(long id, CancellationToken ct) => servico.ObterAsync(id, ct);
 
