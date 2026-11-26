@@ -14,8 +14,8 @@ namespace RotaVan.Api.Modules.Location.Application;
 
 /// <summary>
 /// Regra ÚNICA de quem pode ver a localização de um motorista (spec 10: "restringir localização a vínculos
-/// ativos e sessões autorizadas"). Fase 4: responsável aprovado com vínculo APROVADO para passageiro ativo.
-/// TODO Fase 5: exigir também sessão de acompanhamento aberta para o passageiro.
+/// ativos e sessões autorizadas"): responsável aprovado, com vínculo APROVADO para passageiro ativo e
+/// sessão de acompanhamento ABERTA para esse passageiro.
 /// </summary>
 public interface IAutorizacaoLocalizacao
 {
@@ -40,6 +40,8 @@ internal sealed class AutorizacaoLocalizacao(AppDbContext db) : IAutorizacaoLoca
         join p in db.Passageiros on v.PassageiroId equals p.Id
         join u in db.Usuarios on p.ResponsavelUsuarioId equals u.Id
         where v.Status == StatusVinculo.APROVADO && p.Ativo && u.StatusCadastro == StatusCadastro.APROVADO
+              && db.SessoesAcompanhamento.Any(s => s.VinculoId == v.Id &&
+                    (s.Status == StatusAcompanhamento.AGUARDANDO_MOTORISTA || s.Status == StatusAcompanhamento.ACOMPANHANDO))
         select new Autorizado { ResponsavelId = u.Id, PassageiroId = p.Id, MotoristaId = v.MotoristaId };
 
     public async Task<IReadOnlyDictionary<long, IReadOnlyList<long>>> DestinatariosAsync(long motoristaId,
@@ -63,6 +65,8 @@ public interface IPublicadorRastreamento
     Task PosicaoAtualizadaAsync(long motoristaId, PontoGps ponto, CancellationToken ct);
     Task CompartilhamentoIniciadoAsync(long motoristaId, DateTime data, CancellationToken ct);
     Task CompartilhamentoEncerradoAsync(long motoristaId, DateTime data, CancellationToken ct);
+    /// <summary>TrackingStatusChanged: mudança de estado de uma sessão, enviada só ao responsável dono dela.</summary>
+    Task AcompanhamentoAlteradoAsync(long responsavelUsuarioId, AcompanhamentoEvento evento, CancellationToken ct);
 }
 
 public interface ICompartilhamentoService
@@ -157,15 +161,25 @@ internal sealed class CompartilhamentoService(
             db.Localizacoes.Add(new LocalizacaoMotorista(sessao.Id, p.Latitude, p.Longitude, p.PrecisaoMetros, p.CapturaUtc, agora));
 
         var maisRecente = aceitos.LastOrDefault();
+        IReadOnlyList<SessaoQueComecouAAcompanhar> ativadas = [];
         if (maisRecente is not null)
+        {
             sessao.RegistrarUltimaPosicao(maisRecente.Latitude, maisRecente.Longitude, maisRecente.PrecisaoMetros,
                 maisRecente.CapturaUtc, agora);
+            var limiteFresco = TimeSpan.FromSeconds(
+                await parametros.ObterInteiroAsync(CatalogoParametros.GpsDesatualizadoSegundos, ct));
+            if (agora - maisRecente.CapturaUtc <= limiteFresco)
+                ativadas = await AtualizarAcompanhamentosAsync(motoristaId, maisRecente.CapturaUtc, ct);
+        }
 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
 
         if (maisRecente is not null)
             await Publicar(() => publicador.PosicaoAtualizadaAsync(motoristaId, maisRecente, ct));
+        foreach (var a in ativadas)
+            await Publicar(() => publicador.AcompanhamentoAlteradoAsync(a.ResponsavelId,
+                new AcompanhamentoEvento(a.SessaoId, a.PassageiroId, StatusAcompanhamento.ACOMPANHANDO, null), ct));
 
         return new EnvioLocalizacoesResponse(aceitos.Count,
             avaliacoes.Where(a => !a.Aceito).Select(a => new PontoDescartadoDto(a.Ponto.Indice, a.Descarte!.Value)).ToList());
@@ -212,6 +226,36 @@ internal sealed class CompartilhamentoService(
         sessao.Encerrar(MotivoEncerramentoCompartilhamento.CONTA_SUSPENSA, relogio.AgoraUtc);
         AdicionarEventoEncerramento(sessao);
         return true;
+    }
+
+    private sealed record SessaoQueComecouAAcompanhar(long SessaoId, long PassageiroId, long ResponsavelId);
+
+    /// <summary>
+    /// Spec 5.5 item 5: com GPS válido, sessões AGUARDANDO_MOTORISTA passam a ACOMPANHANDO; todas as abertas
+    /// registram a captura. Update condicional: nunca reabre sessão já finalizada pelo responsável.
+    /// </summary>
+    private async Task<IReadOnlyList<SessaoQueComecouAAcompanhar>> AtualizarAcompanhamentosAsync(long motoristaId,
+        DateTime captura, CancellationToken ct)
+    {
+        var abertas = db.SessoesAcompanhamento.Where(s =>
+            (s.Status == StatusAcompanhamento.AGUARDANDO_MOTORISTA || s.Status == StatusAcompanhamento.ACOMPANHANDO) &&
+            db.Vinculos.Any(v => v.Id == s.VinculoId && v.MotoristaId == motoristaId));
+
+        var aguardando = await (
+                from s in abertas
+                join v in db.Vinculos on s.VinculoId equals v.Id
+                join p in db.Passageiros on v.PassageiroId equals p.Id
+                where s.Status == StatusAcompanhamento.AGUARDANDO_MOTORISTA
+                select new SessaoQueComecouAAcompanhar(s.Id, p.Id, p.ResponsavelUsuarioId))
+            .ToListAsync(ct);
+
+        await abertas.ExecuteUpdateAsync(s => s
+            .SetProperty(x => x.DataUltimaLocalizacao, captura)
+            .SetProperty(x => x.Status, x => x.Status == StatusAcompanhamento.AGUARDANDO_MOTORISTA
+                ? StatusAcompanhamento.ACOMPANHANDO
+                : x.Status), ct);
+
+        return aguardando;
     }
 
     private void AdicionarEventoEncerramento(SessaoCompartilhamento sessao) =>
@@ -276,19 +320,31 @@ public interface ILocalizacaoConsultaService
 
 /// <summary>Leitura da posição do motorista pelo responsável, sempre autorizada no servidor.</summary>
 internal sealed class LocalizacaoConsultaService(
-    AppDbContext db,
     PassageirosDoResponsavel passageiros,
     IUsuarioAtual usuario,
     IAutorizacaoLocalizacao autorizacao,
-    IParametrosSistema parametros,
-    IRelogio relogio) : ILocalizacaoConsultaService
+    IEstadoGpsMotorista estadoGps) : ILocalizacaoConsultaService
 {
     public async Task<LocalizacaoMotoristaDto> ObterParaPassageiroAsync(long passageiroId, CancellationToken ct)
     {
         await passageiros.CarregarAsync(passageiroId, ct); // 404 se não for do responsável
         var motoristaId = await autorizacao.MotoristaVisivelAsync(usuario.Id, passageiroId, ct)
-                          ?? throw new NaoEncontradoException("Passageiro sem vínculo ativo com motorista.");
+                          ?? throw new NaoEncontradoException("Sem acompanhamento aberto para este passageiro.");
+        return await estadoGps.ObterAsync(motoristaId, ct);
+    }
+}
 
+/// <summary>Estado do GPS de um motorista. Não autoriza: o chamador já deve ter aplicado IAutorizacaoLocalizacao.</summary>
+public interface IEstadoGpsMotorista
+{
+    Task<LocalizacaoMotoristaDto> ObterAsync(long motoristaId, CancellationToken ct);
+}
+
+internal sealed class EstadoGpsMotorista(AppDbContext db, IParametrosSistema parametros, IRelogio relogio)
+    : IEstadoGpsMotorista
+{
+    public async Task<LocalizacaoMotoristaDto> ObterAsync(long motoristaId, CancellationToken ct)
+    {
         // Sessão ativa ou, se parada, a mais recente que ainda tem posição dentro da retenção (RN-19).
         var sessao = await db.SessoesCompartilhamento.AsNoTracking()
             .Where(s => s.MotoristaId == motoristaId &&

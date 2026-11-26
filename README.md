@@ -16,7 +16,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 2 — Cadastros | Backend pronto: passageiros, endereço com ponto de embarque, veículo do motorista. A tela de mapa fica no app Flutter. |
 | 3 — Vínculos | Backend pronto: solicitação por código, aprovação/rejeição, troca de motorista, encerramento, capacidade configurável e protocolo de bloqueio testado sob concorrência. |
 | 4 — GPS | Backend pronto: sessão de compartilhamento, ingestão em lote com filtro de qualidade, leitura autorizada, SignalR e limpeza diária. Rastreamento em segundo plano fica no app Flutter. |
-| 5 a 8 | Não iniciadas. |
+| 5 — Acompanhamento | Backend pronto: sessão por passageiro com snapshot do destino, estados com GPS, embarque, cancelamento, espera prolongada (resposta) e encerramento pelos demais fluxos. |
+| 6 a 8 | Não iniciadas. |
 
 ## Estrutura
 
@@ -127,5 +128,13 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 | GET | `/api/v1/motorista/compartilhamentos/atual` | MOTORISTA aprovado |
 | POST | `/api/v1/motorista/compartilhamentos/{id}/localizacoes` (lote até 30 pontos) | MOTORISTA aprovado, dono |
 | POST | `/api/v1/motorista/compartilhamentos/{id}/encerrar` | MOTORISTA aprovado, dono |
-| GET | `/api/v1/passageiros/{id}/localizacao-motorista` | RESPONSAVEL aprovado com vínculo ativo |
-| SignalR | `/hubs/rastreamento` — eventos `LocationUpdated`, `SharingStarted`, `SharingStopped` | usuário aprovado |
+| GET | `/api/v1/passageiros/{id}/localizacao-motorista` | RESPONSAVEL aprovado com acompanhamento aberto |
+| SignalR | `/hubs/rastreamento` — eventos `LocationUpdated`, `SharingStarted`, `SharingStopped`, `TrackingStatusChanged` | usuário aprovado |
+
+## Endpoints da Fase 5 (`/api/v1`)
+
+| Método | Rota | Acesso |
+|---|---|---|
+| POST/GET | `/acompanhamentos` (GET lista as abertas) | RESPONSAVEL aprovado |
+| GET | `/acompanhamentos/{id}` | RESPONSAVEL aprovado, dono |
+| POST | `/acompanhamentos/{id}/embarque`, `/cancelar`, `/continuar-espera` | RESPONSAVEL aprovado, dono |

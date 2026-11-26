@@ -58,4 +58,5 @@ public static class EventosRastreamento
     public const string LocationUpdated = "LocationUpdated";
     public const string SharingStarted = "SharingStarted";
     public const string SharingStopped = "SharingStopped";
+    public const string TrackingStatusChanged = "TrackingStatusChanged";
 }

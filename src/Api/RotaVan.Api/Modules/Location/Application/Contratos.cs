@@ -40,5 +40,10 @@ public sealed record LocalizacaoMotoristaDto(
 public sealed record PosicaoAtualizadaEvento(long MotoristaId, IReadOnlyList<long> PassageiroIds, decimal Latitude,
     decimal Longitude, decimal? PrecisaoMetros, DateTime DataCaptura);
 
+/// <summary>Payload do evento SignalR TrackingStatusChanged.</summary>
+public sealed record AcompanhamentoEvento(long AcompanhamentoId, long PassageiroId,
+    RotaVan.Api.Modules.SchoolTransport.Domain.StatusAcompanhamento Status,
+    RotaVan.Api.Modules.SchoolTransport.Domain.MotivoEncerramentoAcompanhamento? MotivoEncerramento);
+
 /// <summary>Payload dos eventos SignalR SharingStarted / SharingStopped.</summary>
 public sealed record CompartilhamentoEvento(long MotoristaId, IReadOnlyList<long> PassageiroIds, DateTime Data);

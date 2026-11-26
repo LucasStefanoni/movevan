@@ -33,6 +33,11 @@ public class LocalizacaoTests(ApiFactory api)
         return new Cenario(motorista, motoristaCliente, responsavel, responsavelCliente, passageiroId);
     }
 
+    /// <summary>Fase 5: a localização só é visível com acompanhamento aberto para o passageiro.</summary>
+    private static async Task IniciarAcompanhamentoAsync(Cenario c) =>
+        await ApiFactory.Garantir(await c.ResponsavelCliente.PostAsJsonAsync("/api/v1/acompanhamentos",
+            new { passageiroId = c.PassageiroId }), HttpStatusCode.Created);
+
     private static async Task<CompartilhamentoDto> IniciarAsync(HttpClient motorista, HttpStatusCode esperado = HttpStatusCode.Created)
     {
         var resposta = await motorista.PostAsync("/api/v1/motorista/compartilhamentos/iniciar", null);
@@ -161,6 +166,7 @@ public class LocalizacaoTests(ApiFactory api)
     {
         var c = await CenarioVinculadoAsync();
         var url = $"/api/v1/passageiros/{c.PassageiroId}/localizacao-motorista";
+        await IniciarAcompanhamentoAsync(c);
 
         var antes = await c.ResponsavelCliente.GetFromJsonAsync<LocalizacaoMotoristaDto>(url, ApiFactory.Json);
         Assert.False(antes!.Compartilhando);
@@ -188,6 +194,11 @@ public class LocalizacaoTests(ApiFactory api)
         var c = await CenarioVinculadoAsync();
         var (_, outro) = await api.ResponsavelAprovadoAsync();
         var semVinculo = await ApiFactory.PassageiroComEnderecoAsync(c.ResponsavelCliente, "Sem Vinculo");
+
+        // Vínculo ativo sem acompanhamento aberto: ainda não vê (spec 10, sessões autorizadas).
+        Assert.Equal(HttpStatusCode.NotFound, (await c.ResponsavelCliente.GetAsync($"/api/v1/passageiros/{c.PassageiroId}/localizacao-motorista")).StatusCode);
+        await IniciarAcompanhamentoAsync(c);
+        Assert.Equal(HttpStatusCode.OK, (await c.ResponsavelCliente.GetAsync($"/api/v1/passageiros/{c.PassageiroId}/localizacao-motorista")).StatusCode);
 
         Assert.Equal(HttpStatusCode.NotFound, (await outro.GetAsync($"/api/v1/passageiros/{c.PassageiroId}/localizacao-motorista")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await c.ResponsavelCliente.GetAsync($"/api/v1/passageiros/{semVinculo}/localizacao-motorista")).StatusCode);
@@ -234,6 +245,7 @@ public class LocalizacaoTests(ApiFactory api)
     {
         var c = await CenarioVinculadoAsync();
         var (intruso, _) = await api.ResponsavelAprovadoAsync();
+        await IniciarAcompanhamentoAsync(c);
 
         var (conexaoDono, recebidosDono) = await ConectarAsync(c.Responsavel);
         var (conexaoIntruso, recebidosIntruso) = await ConectarAsync(intruso);
@@ -243,8 +255,9 @@ public class LocalizacaoTests(ApiFactory api)
             await EnviarAsync(c.MotoristaCliente, sessao.Id, Ponto(0, -23.5655555m));
             await c.MotoristaCliente.PostAsync($"/api/v1/motorista/compartilhamentos/{sessao.Id}/encerrar", null);
 
-            await EsperarAsync(() => recebidosDono.Count >= 3);
-            Assert.Equal(["SharingStarted", "LocationUpdated", "SharingStopped"], recebidosDono.Select(r => r.Evento));
+            await EsperarAsync(() => recebidosDono.Count(r => r.Evento != "TrackingStatusChanged") >= 3);
+            Assert.Equal(["SharingStarted", "LocationUpdated", "SharingStopped"],
+                recebidosDono.Where(r => r.Evento != "TrackingStatusChanged").Select(r => r.Evento));
             var posicao = (PosicaoAtualizadaEvento)recebidosDono.Single(r => r.Evento == "LocationUpdated").Dados;
             Assert.Equal(-23.5655555m, posicao.Latitude);
             Assert.Equal([c.PassageiroId], posicao.PassageiroIds);

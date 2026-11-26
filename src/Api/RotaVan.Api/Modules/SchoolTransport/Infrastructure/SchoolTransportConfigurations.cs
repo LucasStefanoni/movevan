@@ -142,6 +142,43 @@ internal sealed class VinculoConfiguration : IEntityTypeConfiguration<VinculoMot
     }
 }
 
+internal sealed class SessaoAcompanhamentoConfiguration : IEntityTypeConfiguration<SessaoAcompanhamento>
+{
+    public void Configure(EntityTypeBuilder<SessaoAcompanhamento> b)
+    {
+        b.ToTable("SessaoAcompanhamento", t =>
+        {
+            t.HasCheckConstraint("CK_SessaoAcompanhamento_Status",
+                "Status IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO','ENCERRADO','CANCELADO')");
+            t.HasCheckConstraint("CK_SessaoAcompanhamento_Fim",
+                "(Status IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO') AND DataFim IS NULL AND MotivoEncerramento IS NULL) OR " +
+                "(Status IN ('ENCERRADO','CANCELADO') AND DataFim IS NOT NULL AND MotivoEncerramento IS NOT NULL)");
+            t.HasCheckConstraint("CK_SessaoAcompanhamento_Destino",
+                "DestinoLatitude BETWEEN -90 AND 90 AND DestinoLongitude BETWEEN -180 AND 180");
+            t.HasCheckConstraint("CK_SessaoAcompanhamento_Eta", "EtaAtualMinutos IS NULL OR EtaAtualMinutos >= 0");
+        });
+
+        b.HasKey(s => s.Id).HasName("PK_SessaoAcompanhamento");
+        b.Property(s => s.Status).HasConversion<string>().HasColumnType("varchar(30)");
+        b.Property(s => s.MotivoEncerramento).HasConversion<string>().HasColumnType("varchar(40)");
+        b.Property(s => s.DestinoLatitude).HasPrecision(10, 7);
+        b.Property(s => s.DestinoLongitude).HasPrecision(10, 7);
+        b.Property(s => s.DestinoEnderecoSnapshot).HasMaxLength(SessaoAcompanhamento.SnapshotMaximo).IsRequired();
+        b.Property(s => s.DataUltimaLocalizacao).HasColumnType("datetime2(3)");
+
+        b.HasOne<VinculoMotoristaPassageiro>().WithMany().HasForeignKey(s => s.VinculoId)
+            .HasConstraintName("FK_SessaoAcompanhamento_Vinculo").OnDelete(DeleteBehavior.NoAction);
+
+        // RN-11: uma sessão aberta por vínculo.
+        b.HasIndex(s => s.VinculoId, "UX_SessaoAcompanhamento_Vinculo_Aberta").IsUnique()
+            .HasFilter("[Status] IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO')");
+        b.HasIndex(s => new { s.VinculoId, s.DataInicio }, "IX_SessaoAcompanhamento_Vinculo_Inicio");
+        // Fase 6: varredura de sessões abertas para ETA e espera prolongada.
+        b.HasIndex(s => s.DataReferenciaEspera, "IX_SessaoAcompanhamento_Abertas")
+            .HasFilter("[Status] IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO')");
+    }
+}
+
 internal sealed class CodigoMotoristaHistoricoConfiguration : IEntityTypeConfiguration<CodigoMotoristaHistorico>
 {
     public void Configure(EntityTypeBuilder<CodigoMotoristaHistorico> b)

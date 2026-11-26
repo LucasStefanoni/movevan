@@ -27,6 +27,7 @@ internal sealed class AdminVinculoService(
     IParametrosSistema parametros,
     IAuditoria auditoria,
     IOutbox outbox,
+    IEncerramentoAcompanhamento encerramentoAcompanhamento,
     IRelogio relogio) : IAdminVinculoService
 {
     private const string Entidade = nameof(VinculoMotoristaPassageiro);
@@ -153,9 +154,11 @@ internal sealed class AdminVinculoService(
             outbox.Adicionar(TiposEvento.VinculoEncerrado,
                 new { VinculoId = anterior.Id, anterior.PassageiroId, anterior.MotoristaId, Motivo = "TROCA" },
                 $"{TiposEvento.VinculoEncerrado}:{anterior.Id}");
+            // Adendo 22, passo 2: encerra o acompanhamento do vínculo anterior na mesma transação.
+            await encerramentoAcompanhamento.EncerrarDoVinculoAsync(anterior.Id,
+                MotivoEncerramentoAcompanhamento.VINCULO_ENCERRADO, ct);
             // Grava o encerramento antes: o índice único de APROVADO por passageiro é checado por instrução.
             await SalvarAsync(ct);
-            // TODO Fase 5: encerrar a sessão de acompanhamento do vínculo anterior (adendo 22, passo 2).
         }
 
         vinculo.Aprovar(administrador.Id, anterior?.Id, agora);
@@ -210,7 +213,9 @@ internal sealed class AdminVinculoService(
         outbox.Adicionar(TiposEvento.VinculoEncerrado,
             new { VinculoId = vinculo.Id, vinculo.PassageiroId, vinculo.MotoristaId, Motivo = "ADMINISTRATIVO" },
             $"{TiposEvento.VinculoEncerrado}:{vinculo.Id}");
-        // TODO Fase 5: encerrar sessões de acompanhamento do vínculo e bloquear novas leituras de GPS.
+        // Spec 5.3: encerra os acompanhamentos; sem sessão aberta, a leitura de GPS fica bloqueada.
+        await encerramentoAcompanhamento.EncerrarDoVinculoAsync(vinculo.Id,
+            MotivoEncerramentoAcompanhamento.VINCULO_ENCERRADO, ct);
 
         await SalvarAsync(ct);
         await tx.CommitAsync(ct);

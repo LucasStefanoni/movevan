@@ -73,6 +73,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IVeiculoService, VeiculoService>();
         services.AddScoped<IVinculoService, VinculoService>();
         services.AddScoped<IAdminVinculoService, AdminVinculoService>();
+        services.AddScoped<IAcompanhamentoService, AcompanhamentoService>();
+        services.AddScoped<IEncerramentoAcompanhamento, EncerramentoAcompanhamento>();
         services.AddScoped<ILegalService, LegalService>();
         services.AddScoped<IOutbox, OutboxService>();
 
@@ -82,6 +84,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ICompartilhamentoService>(sp => sp.GetRequiredService<CompartilhamentoService>());
         services.AddScoped<IEncerramentoCompartilhamento>(sp => sp.GetRequiredService<CompartilhamentoService>());
         services.AddScoped<ILocalizacaoConsultaService, LocalizacaoConsultaService>();
+        services.AddScoped<IEstadoGpsMotorista, EstadoGpsMotorista>();
         services.AddScoped<ILimpezaGpsService, LimpezaGpsService>();
         services.AddScoped<IPublicadorRastreamento, PublicadorRastreamentoSignalR>();
         services.AddSingleton<IUserIdProvider, SubUserIdProvider>();

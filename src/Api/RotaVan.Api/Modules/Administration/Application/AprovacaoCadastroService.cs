@@ -3,6 +3,7 @@ using RotaVan.Api.Infrastructure.Persistence;
 using RotaVan.Api.Modules.Administration.Domain;
 using RotaVan.Api.Modules.Identity.Domain;
 using RotaVan.Api.Modules.Location.Application;
+using RotaVan.Api.Modules.SchoolTransport.Application;
 using RotaVan.Api.Modules.Notifications.Application;
 using RotaVan.Api.Modules.Notifications.Domain;
 using RotaVan.Api.Modules.SchoolTransport.Application;
@@ -51,6 +52,7 @@ internal sealed class AprovacaoCadastroService(
     IAuditoria auditoria,
     IOutbox outbox,
     IEncerramentoCompartilhamento encerramentoGps,
+    IEncerramentoAcompanhamento encerramentoAcompanhamento,
     IPublicadorRastreamento publicador,
     IRelogio relogio) : IAprovacaoCadastroService
 {
@@ -178,10 +180,14 @@ internal sealed class AprovacaoCadastroService(
             .Where(t => t.UsuarioId == usuario.Id && t.DataUtilizacao == null && t.DataInvalidacao == null)
             .ExecuteUpdateAsync(t => t.SetProperty(x => x.DataInvalidacao, agora), ct);
 
-        // Motorista suspenso para de compartilhar GPS imediatamente (vínculos são mantidos).
-        // TODO Fase 5: encerrar também os acompanhamentos ativos, se a regra da Fase 5 exigir.
+        // Motorista suspenso para de compartilhar GPS imediatamente (vínculos são mantidos). As esperas dos
+        // responsáveis continuam abertas e passam a mostrar GPS indisponível (RN-20).
         var gpsEncerrado = usuario.TipoUsuario == TipoUsuario.MOTORISTA &&
                            await encerramentoGps.EncerrarPorSuspensaoAsync(usuario.Id, ct);
+        // Responsável suspenso não pode mais usar o app: suas sessões de acompanhamento são encerradas.
+        if (usuario.TipoUsuario == TipoUsuario.RESPONSAVEL)
+            await encerramentoAcompanhamento.EncerrarDoResponsavelAsync(usuario.Id,
+                SchoolTransport.Domain.MotivoEncerramentoAcompanhamento.CONTA_SUSPENSA, ct);
         var acao = novoStatus == StatusCadastro.BLOQUEADO
             ? AcoesAuditoria.UsuarioBloqueado
             : AcoesAuditoria.UsuarioDesativado;

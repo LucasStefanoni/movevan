@@ -822,6 +822,82 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("Passageiro", "dbo");
                 });
 
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.SessaoAcompanhamento", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("DataConfirmacaoEsperaSolicitada")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataFim")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataInicio")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataReferenciaEspera")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataUltimaLocalizacao")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("DestinoEnderecoSnapshot")
+                        .IsRequired()
+                        .HasMaxLength(600)
+                        .HasColumnType("nvarchar(600)");
+
+                    b.Property<decimal>("DestinoLatitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal>("DestinoLongitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<int?>("EtaAtualMinutos")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("EtaCalculadoEm")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("MotivoEncerramento")
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<long>("VinculoId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_SessaoAcompanhamento");
+
+                    b.HasIndex(new[] { "DataReferenciaEspera" }, "IX_SessaoAcompanhamento_Abertas")
+                        .HasFilter("[Status] IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO')");
+
+                    b.HasIndex(new[] { "VinculoId", "DataInicio" }, "IX_SessaoAcompanhamento_Vinculo_Inicio");
+
+                    b.HasIndex(new[] { "VinculoId" }, "UX_SessaoAcompanhamento_Vinculo_Aberta")
+                        .IsUnique()
+                        .HasFilter("[Status] IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO')");
+
+                    b.ToTable("SessaoAcompanhamento", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_SessaoAcompanhamento_Destino", "DestinoLatitude BETWEEN -90 AND 90 AND DestinoLongitude BETWEEN -180 AND 180");
+
+                            t.HasCheckConstraint("CK_SessaoAcompanhamento_Eta", "EtaAtualMinutos IS NULL OR EtaAtualMinutos >= 0");
+
+                            t.HasCheckConstraint("CK_SessaoAcompanhamento_Fim", "(Status IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO') AND DataFim IS NULL AND MotivoEncerramento IS NULL) OR (Status IN ('ENCERRADO','CANCELADO') AND DataFim IS NOT NULL AND MotivoEncerramento IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SessaoAcompanhamento_Status", "Status IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO','ENCERRADO','CANCELADO')");
+                        });
+                });
+
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Veiculo", b =>
                 {
                     b.Property<long>("Id")
@@ -1120,6 +1196,16 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_Passageiro_Responsavel");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.SessaoAcompanhamento", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.VinculoMotoristaPassageiro", null)
+                        .WithMany()
+                        .HasForeignKey("VinculoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_SessaoAcompanhamento_Vinculo");
                 });
 
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Veiculo", b =>

@@ -26,6 +26,9 @@ internal sealed class PublicadorRastreamentoSignalR(IHubContext<RastreamentoHub>
                     ponto.PrecisaoMetros, ponto.CapturaUtc), ct);
     }
 
+    public Task AcompanhamentoAlteradoAsync(long responsavelUsuarioId, AcompanhamentoEvento evento, CancellationToken ct) =>
+        hub.Clients.User(responsavelUsuarioId.ToString()).SendAsync(EventosRastreamento.TrackingStatusChanged, evento, ct);
+
     public Task CompartilhamentoIniciadoAsync(long motoristaId, DateTime data, CancellationToken ct) =>
         EnviarCompartilhamento(EventosRastreamento.SharingStarted, motoristaId, data, ct);
 

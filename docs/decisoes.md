@@ -16,6 +16,36 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Fase 5 (Acompanhamento)
+
+### Sessão de acompanhamento
+- Estados da spec 5.6: AGUARDANDO_MOTORISTA, ACOMPANHANDO, ENCERRADO, CANCELADO. "GPS indisponível" é derivado
+  (campo `gpsDisponivel` na resposta), não um estado gravado.
+- Começa ACOMPANHANDO se o motorista já envia GPS atualizado; senão AGUARDANDO_MOTORISTA (RN-18). Passa a
+  ACOMPANHANDO no primeiro ponto válido e recente (spec 5.5 item 5). Com o GPS parado, continua aberta (RN-20).
+- RN-11: índice único filtrado — uma sessão aberta por vínculo. RN-15: reiniciar cria nova sessão.
+- RN-17 / adendo 23: copia latitude, longitude e um texto do endereço (`DestinoEnderecoSnapshot`) no início.
+- Motivos de encerramento: EMBARQUE, CANCELADO_PELO_RESPONSAVEL, VINCULO_ENCERRADO, PASSAGEIRO_DESATIVADO,
+  CONTA_SUSPENSA. Fecha os TODOs das Fases 1–3; encerramentos por sistema geram `AcompanhamentoEncerrado` na outbox.
+- Campos para a Fase 6 já criados: `EtaAtualMinutos`, `EtaCalculadoEm`, `DataReferenciaEspera`,
+  `DataConfirmacaoEsperaSolicitada`. `EtaConfiavel` só é verdadeiro com ETA calculado e GPS atualizado (RN-24).
+- RN-21: `POST /acompanhamentos/{id}/continuar-espera` recebe a resposta "continuar"; não estava no catálogo da
+  spec, mas a pergunta precisa de um caminho de volta. Sem resposta, nada é encerrado.
+- RN-14: a confirmação do cancelamento é feita no app (spec 8); a API não exige um campo de confirmação.
+- Ações do responsável sobre a sessão (embarque, cancelar, continuar) bloqueiam o passageiro, seguindo o
+  protocolo Passageiro → Motorista. A atualização vinda do GPS é um UPDATE condicional que nunca reabre sessão.
+
+### Autorização de localização (agora definitiva)
+- `IAutorizacaoLocalizacao` passou a exigir **sessão de acompanhamento aberta** para o passageiro (spec 10).
+  Sem sessão aberta, `GET /passageiros/{id}/localizacao-motorista` retorna 404 e o SignalR não envia nada.
+- A posição do motorista também vem embutida em `GET /acompanhamentos/{id}` enquanto a sessão está aberta.
+- SignalR ganhou o evento `TrackingStatusChanged` (AGUARDANDO → ACOMPANHANDO), enviado só ao responsável dono.
+
+### Suspensões **[confirmar]**
+- Motorista bloqueado/desativado: GPS encerrado, mas as esperas dos responsáveis **continuam abertas** e mostram GPS
+  indisponível (RN-20); o responsável pode cancelar, e a pergunta de 1 h (RN-21) vale normalmente.
+- Responsável bloqueado/desativado: as sessões dele são encerradas (`CONTA_SUSPENSA`).
+
 ## 2026-11-26 — Fase 4 (GPS e tempo real)
 
 ### Sessão de compartilhamento
@@ -41,8 +71,7 @@ dono do produto; **[aprovado]** já foram validados.
 ### Quem vê a localização
 - Regra única em `IAutorizacaoLocalizacao`: responsável **aprovado**, com vínculo **APROVADO** para passageiro
   **ativo**. Vale para a leitura REST e para o SignalR.
-- **Provisório:** a spec 10 também pede "sessões autorizadas". A Fase 5 vai exigir sessão de acompanhamento
-  aberta, alterando só essa regra.
+- **Atualizado na Fase 5:** a regra passou a exigir sessão de acompanhamento aberta.
 - `GET /passageiros/{id}/localizacao-motorista` (não estava no catálogo da spec) dá o estado inicial ao app:
   compartilhando, desatualizada, última posição. RN-24: `desatualizada = true` quando o GPS está parado ou sem
   posição nova dentro de `GPS_STALE_SECONDS`.

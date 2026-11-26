@@ -55,6 +55,7 @@ internal sealed class PassageiroService(
     IUsuarioAtual usuario,
     IAuditoria auditoria,
     IOutbox outbox,
+    IEncerramentoAcompanhamento encerramentoAcompanhamento,
     IRelogio relogio) : IPassageiroService
 {
     public async Task<IReadOnlyList<PassageiroDto>> ListarAsync(bool incluirInativos, CancellationToken ct)
@@ -143,7 +144,8 @@ internal sealed class PassageiroService(
                 outbox.Adicionar(TiposEvento.VinculoEncerrado,
                     new { VinculoId = vinculo.Id, vinculo.PassageiroId, vinculo.MotoristaId, Motivo = "PASSAGEIRO_DESATIVADO" },
                     $"{TiposEvento.VinculoEncerrado}:{vinculo.Id}");
-                // TODO Fase 5: encerrar a sessão de acompanhamento do vínculo.
+                await encerramentoAcompanhamento.EncerrarDoVinculoAsync(vinculo.Id,
+                    MotivoEncerramentoAcompanhamento.PASSAGEIRO_DESATIVADO, ct);
             }
         }
 

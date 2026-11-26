@@ -23,6 +23,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Endereco> Enderecos => Set<Endereco>();
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<VinculoMotoristaPassageiro> Vinculos => Set<VinculoMotoristaPassageiro>();
+    public DbSet<SessaoAcompanhamento> SessoesAcompanhamento => Set<SessaoAcompanhamento>();
     public DbSet<RotaVan.Api.Modules.Location.Domain.SessaoCompartilhamento> SessoesCompartilhamento =>
         Set<RotaVan.Api.Modules.Location.Domain.SessaoCompartilhamento>();
     public DbSet<RotaVan.Api.Modules.Location.Domain.LocalizacaoMotorista> Localizacoes =>

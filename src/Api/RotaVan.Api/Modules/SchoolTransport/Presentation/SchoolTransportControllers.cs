@@ -112,6 +112,39 @@ public sealed class AdminVinculosController(IAdminVinculoService servico) : Cont
         servico.EncerrarAsync(id, request, ct);
 }
 
+/// <summary>RF-12, spec 8 — Acompanhamento: sessões individuais por passageiro do responsável autenticado.</summary>
+[ApiController]
+[Route("api/v1/acompanhamentos")]
+[Authorize(Policy = Politicas.ResponsavelAprovado)]
+public sealed class AcompanhamentosController(IAcompanhamentoService servico) : ControllerBase
+{
+    /// <summary>Inicia "Aguardando motorista" para um passageiro.</summary>
+    [HttpPost]
+    [ProducesResponseType<AcompanhamentoDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<AcompanhamentoDto>> Iniciar(IniciarAcompanhamentoRequest request, CancellationToken ct)
+    {
+        var sessao = await servico.IniciarAsync(request, ct);
+        return CreatedAtAction(nameof(Obter), new { id = sessao.Id }, sessao);
+    }
+
+    /// <summary>Sessões abertas do responsável (uma por passageiro).</summary>
+    [HttpGet]
+    public Task<IReadOnlyList<AcompanhamentoDto>> ListarAbertos(CancellationToken ct) => servico.ListarAbertosAsync(ct);
+
+    [HttpGet("{id:long}")]
+    public Task<AcompanhamentoDto> Obter(long id, CancellationToken ct) => servico.ObterAsync(id, ct);
+
+    [HttpPost("{id:long}/cancelar")]
+    public Task<AcompanhamentoDto> Cancelar(long id, CancellationToken ct) => servico.CancelarAsync(id, ct);
+
+    [HttpPost("{id:long}/embarque")]
+    public Task<AcompanhamentoDto> Embarque(long id, CancellationToken ct) => servico.RegistrarEmbarqueAsync(id, ct);
+
+    /// <summary>RN-21: resposta "sim, continuar aguardando".</summary>
+    [HttpPost("{id:long}/continuar-espera")]
+    public Task<AcompanhamentoDto> ContinuarEspera(long id, CancellationToken ct) => servico.ContinuarEsperaAsync(id, ct);
+}
+
 /// <summary>RF-08: veículo único do motorista autenticado.</summary>
 [ApiController]
 [Route("api/v1/motorista/veiculo")]
