@@ -17,7 +17,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 3 — Vínculos | Backend pronto: solicitação por código, aprovação/rejeição, troca de motorista, encerramento, capacidade configurável e protocolo de bloqueio testado sob concorrência. |
 | 4 — GPS | Backend pronto: sessão de compartilhamento, ingestão em lote com filtro de qualidade, leitura autorizada, SignalR e limpeza diária. Rastreamento em segundo plano fica no app Flutter. |
 | 5 — Acompanhamento | Backend pronto: sessão por passageiro com snapshot do destino, estados com GPS, embarque, cancelamento, espera prolongada (resposta) e encerramento pelos demais fluxos. |
-| 6 a 8 | Não iniciadas. |
+| 6 — ETA/Notificações | Backend pronto com simuladores: ETA por rota (matriz por motorista), alertas 10/5/2 idempotentes, espera de 1 h, outbox com retry, push FCM, histórico e monitoramento. Integrações Google/Firebase escritas, a validar com chaves reais. |
+| 7 a 8 | Não iniciadas. |
 
 ## Estrutura
 
@@ -138,3 +139,35 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 | POST/GET | `/acompanhamentos` (GET lista as abertas) | RESPONSAVEL aprovado |
 | GET | `/acompanhamentos/{id}` | RESPONSAVEL aprovado, dono |
 | POST | `/acompanhamentos/{id}/embarque`, `/cancelar`, `/continuar-espera` | RESPONSAVEL aprovado, dono |
+
+## Endpoints da Fase 6 (`/api/v1`)
+
+| Método | Rota | Acesso |
+|---|---|---|
+| GET | `/notificacoes` (`?somenteNaoLidas=true`) | autenticado (só as próprias) |
+| PATCH | `/notificacoes/{id}/lida` | autenticado, dono |
+| POST | `/dispositivos`, `/dispositivos/remover` | autenticado |
+| GET | `/admin/monitoramento` | ADMINISTRADOR |
+| SignalR | eventos `NotificationCreated`, `EtaUpdated` | usuário dono |
+
+### Provedores externos
+
+Em desenvolvimento, ETA e push usam simuladores. Para usar os serviços reais (nunca versione as chaves):
+
+```powershell
+dotnet user-secrets set "Eta:Provedor" "GoogleRoutes" --project src/Api/RotaVan.Api
+```
+
+```powershell
+dotnet user-secrets set "Eta:GoogleRoutes:ApiKey" "<chave>" --project src/Api/RotaVan.Api
+```
+
+```powershell
+dotnet user-secrets set "Notificacoes:Push:Provedor" "Firebase" --project src/Api/RotaVan.Api
+```
+
+```powershell
+dotnet user-secrets set "Notificacoes:Firebase:CredenciaisArquivo" "C:\caminho\fora\do\repo\firebase.json" --project src/Api/RotaVan.Api
+```
+
+Em produção, o simulador é recusado na inicialização; sem provedor configurado, o ETA fica indisponível e o push desligado.

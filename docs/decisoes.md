@@ -16,6 +16,59 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Fase 6 (ETA e notificações)
+
+### Provedores externos (simuladores aprovados pelo dono do produto)
+| Configuração | Valores | Padrão fora de produção | Padrão em produção |
+|---|---|---|---|
+| `Eta:Provedor` | `GoogleRoutes`, `Simulador`, `Indisponivel` | `Simulador` | `Indisponivel` |
+| `Notificacoes:Push:Provedor` | `Firebase`, `Simulador`, `Desligado` | `Simulador` | `Desligado` |
+
+- **Simulador em produção é recusado na inicialização** (spec 4: ETA nunca por linha reta). Sem provedor em
+  produção, o ETA fica indisponível (RN-24) e o push fica desligado — nada é inventado.
+- Google Routes: `Eta:GoogleRoutes:ApiKey` (user-secrets / `Eta__GoogleRoutes__ApiKey`). Firebase:
+  `Notificacoes:Firebase:CredenciaisArquivo` (JSON da conta de serviço montado fora do repositório).
+- A integração com o Google (computeRouteMatrix, TRAFFIC_AWARE, FieldMask mínimo) e com o Firebase (Admin SDK)
+  está escrita, mas **não foi validada contra os serviços reais** (sem credenciais). **[validar com as chaves]**
+
+### ETA (RF-13, RN-16, RN-24)
+- Destino = coordenadas do snapshot da sessão. Uma chamada de matriz 1×N por motorista (todos os passageiros em
+  espera dele), só para sessões ACOMPANHANDO com GPS atualizado e cálculo mais antigo que `ETA_RECALC_SECONDS`.
+- GPS parado/desatualizado ou falha do provedor: ETA apagado (null) — nunca se mantém previsão antiga.
+- `EtaConfiavel` = sessão aberta + GPS atualizado + ETA calculado há no máximo 3 ciclos.
+- "Recalcular antes diante de mudança relevante de rota" (spec 4) **não** foi implementado: o ciclo fixo de 30 s
+  atende o MVP e controla custo. **[confirmar]**
+- SignalR `EtaUpdated` só para o responsável dono da sessão.
+
+### Alertas 10/5/2 (RF-14)
+- `SessaoAcompanhamento.MenorLimiarAlertado` + chave única `ETA:{sessão}:{limiar}`: uma notificação por limiar,
+  mesmo com oscilação do ETA, retries ou dois workers.
+- Se o ETA pular vários limiares (12 → 4), só o menor atingido (5) é alertado, para não disparar em rajada.
+- Alerta de sessão encerrada antes da entrega vira **DESCARTADA** (estado acrescentado aos da spec 5.6): fica no
+  histórico, sem push.
+
+### Espera prolongada (RN-21)
+- Após `WAIT_CONFIRMATION_MINUTES`, uma pergunta por período de espera (`DataConfirmacaoEsperaSolicitada`).
+  Sem resposta, nada é encerrado. `continuar-espera` reinicia o prazo e permite nova pergunta depois.
+
+### Outbox e entrega (adendo 22)
+- `ProcessadorOutbox` transforma eventos em notificações por destinatário (chave = chave do evento + usuário),
+  resolvendo destinatários no momento do processamento. Retry com backoff exponencial (5 s, 10 s, 20 s...);
+  após 5 tentativas o evento vai para `DataFalha` e aparece em `GET /admin/monitoramento`.
+- `EntregaNotificacoes` envia SignalR `NotificationCreated` + push para os aparelhos ativos. Token inválido desativa
+  o aparelho; falha temporária reagenda (5 tentativas → FALHA). Sem aparelho, a notificação fica no histórico.
+- Leitura de pendências com `UPDLOCK, READPAST`: mais de uma instância pode processar sem pegar o mesmo item.
+- Workers: `Notificacoes:Worker` (2 s) e `Acompanhamento:Worker` (ETA a cada 5 s, espera a cada 30 s).
+- Destinatários por evento: cadastro/conta → o usuário; vínculo solicitado → administradores; vínculo aprovado/
+  encerrado → responsável e motorista; rejeitado → responsável; GPS iniciado/parado → responsáveis com sessão
+  aberta (RN-18/RN-19); acompanhamento encerrado pelo sistema → responsável.
+
+### Dispositivos
+- `POST /dispositivos` registra o token FCM; o mesmo aparelho logado em outra conta passa a pertencer a ela.
+- `POST /dispositivos/remover` (não estava no catálogo da spec) para o app chamar no logout, evitando push de
+  dados de criança em aparelho deslogado.
+- `/notificacoes` é acessível também a cadastros pendentes/rejeitados (recebem a decisão do cadastro).
+
 ## 2026-11-26 — Fase 5 (Acompanhamento)
 
 ### Sessão de acompanhamento

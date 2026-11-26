@@ -59,9 +59,15 @@ public class SessaoAcompanhamento
     /// <summary>Captura da última posição válida do motorista recebida durante esta sessão.</summary>
     public DateTime? DataUltimaLocalizacao { get; private set; }
 
-    /// <summary>Preenchidos pela Fase 6 (cálculo de ETA por rota/tráfego).</summary>
+    /// <summary>ETA por rota/tráfego (EtaRouting). Nulo quando indisponível (GPS parado/desatualizado ou falha do provedor).</summary>
     public int? EtaAtualMinutos { get; private set; }
     public DateTime? EtaCalculadoEm { get; private set; }
+
+    /// <summary>
+    /// RF-14 / adendo 23: menor limiar de chegada (10, 5, 2) já alertado nesta sessão. Um alerta só é emitido para
+    /// limiar menor que este, garantindo uma notificação por limiar mesmo com oscilação do ETA.
+    /// </summary>
+    public int? MenorLimiarAlertado { get; private set; }
 
     /// <summary>RN-21: início da espera ou da última confirmação de "continuar esperando".</summary>
     public DateTime DataReferenciaEspera { get; private set; }

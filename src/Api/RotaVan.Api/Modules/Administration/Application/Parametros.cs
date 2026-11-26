@@ -74,6 +74,8 @@ public static class CatalogoParametros
 public interface IParametrosSistema
 {
     Task<int> ObterInteiroAsync(string chave, CancellationToken ct = default);
+    /// <summary>Parâmetro em lista ("10,5,2"), em ordem decrescente.</summary>
+    Task<IReadOnlyList<int>> ObterListaInteirosAsync(string chave, CancellationToken ct = default);
     void InvalidarCache();
 }
 
@@ -83,16 +85,28 @@ internal sealed class ParametrosSistema(AppDbContext db, IMemoryCache cache) : I
 
     public async Task<int> ObterInteiroAsync(string chave, CancellationToken ct = default)
     {
+        var bruto = await ObterBrutoAsync(chave, ct);
+        return int.TryParse(bruto, out var numero)
+            ? numero
+            : throw new InvalidOperationException($"Parâmetro {chave} ausente ou não numérico.");
+    }
+
+    public async Task<IReadOnlyList<int>> ObterListaInteirosAsync(string chave, CancellationToken ct = default)
+    {
+        var bruto = await ObterBrutoAsync(chave, ct)
+                    ?? throw new InvalidOperationException($"Parâmetro {chave} ausente.");
+        return bruto.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(int.Parse).OrderDescending().ToList();
+    }
+
+    private async Task<string?> ObterBrutoAsync(string chave, CancellationToken ct)
+    {
         var valores = await cache.GetOrCreateAsync(CacheKey, async entry =>
         {
             entry.AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60);
             return await db.Parametros.AsNoTracking().ToDictionaryAsync(p => p.Chave, p => p.Valor, ct);
         }) ?? [];
-
-        var bruto = valores.TryGetValue(chave, out var v) ? v : CatalogoParametros.Obter(chave)?.ValorInicial;
-        return int.TryParse(bruto, out var numero)
-            ? numero
-            : throw new InvalidOperationException($"Parâmetro {chave} ausente ou não numérico.");
+        return valores.TryGetValue(chave, out var v) ? v : CatalogoParametros.Obter(chave)?.ValorInicial;
     }
 
     public void InvalidarCache() => cache.Remove(CacheKey);

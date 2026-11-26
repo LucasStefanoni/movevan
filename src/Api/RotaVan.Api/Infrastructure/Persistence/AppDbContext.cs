@@ -33,6 +33,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<DocumentoLegal> DocumentosLegais => Set<DocumentoLegal>();
     public DbSet<AceiteDocumento> AceitesDocumento => Set<AceiteDocumento>();
     public DbSet<OutboxMensagem> Outbox => Set<OutboxMensagem>();
+    public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
+    public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

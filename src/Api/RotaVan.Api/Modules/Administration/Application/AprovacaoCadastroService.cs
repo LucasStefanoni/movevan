@@ -3,7 +3,6 @@ using RotaVan.Api.Infrastructure.Persistence;
 using RotaVan.Api.Modules.Administration.Domain;
 using RotaVan.Api.Modules.Identity.Domain;
 using RotaVan.Api.Modules.Location.Application;
-using RotaVan.Api.Modules.SchoolTransport.Application;
 using RotaVan.Api.Modules.Notifications.Application;
 using RotaVan.Api.Modules.Notifications.Domain;
 using RotaVan.Api.Modules.SchoolTransport.Application;

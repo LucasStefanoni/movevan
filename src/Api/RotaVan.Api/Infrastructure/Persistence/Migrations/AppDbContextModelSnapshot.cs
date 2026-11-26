@@ -594,6 +594,130 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RotaVan.Api.Modules.Notifications.Domain.DispositivoUsuario", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime>("DataRegistro")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataUltimaAtualizacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Plataforma")
+                        .IsRequired()
+                        .HasColumnType("varchar(10)");
+
+                    b.Property<string>("TokenFcm")
+                        .IsRequired()
+                        .HasColumnType("varchar(512)")
+                        .HasColumnName("TokenFCM");
+
+                    b.Property<long>("UsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_DispositivoUsuario");
+
+                    b.HasIndex(new[] { "UsuarioId" }, "IX_DispositivoUsuario_Usuario_Ativo")
+                        .HasFilter("[Ativo] = 1");
+
+                    b.HasIndex(new[] { "TokenFcm" }, "UX_DispositivoUsuario_Token")
+                        .IsUnique();
+
+                    b.ToTable("DispositivoUsuario", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Dispositivo_Plataforma", "Plataforma IN ('ANDROID','IOS')");
+                        });
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Notifications.Domain.Notificacao", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ChaveIdempotencia")
+                        .IsRequired()
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime>("DataCriacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataEnvio")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataLeitura")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Erro")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Mensagem")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("ProximaTentativaEm")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("SessaoAcompanhamentoId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("SessaoCompartilhamentoId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("StatusEnvio")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<int>("Tentativas")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("Titulo")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<long>("UsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_Notificacao");
+
+                    b.HasIndex("SessaoAcompanhamentoId");
+
+                    b.HasIndex("SessaoCompartilhamentoId");
+
+                    b.HasIndex(new[] { "DataCriacao" }, "IX_Notificacao_Pendentes")
+                        .HasFilter("[StatusEnvio] = 'PENDENTE'");
+
+                    b.HasIndex(new[] { "UsuarioId", "DataCriacao" }, "IX_Notificacao_Usuario_Data")
+                        .IsDescending(false, true);
+
+                    b.HasIndex(new[] { "ChaveIdempotencia" }, "UX_Notificacao_ChaveIdempotencia")
+                        .IsUnique();
+
+                    b.ToTable("Notificacao", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Notificacao_Status", "StatusEnvio IN ('PENDENTE','ENVIADA','FALHA','DESCARTADA')");
+                        });
+                });
+
             modelBuilder.Entity("RotaVan.Api.Modules.Notifications.Domain.OutboxMensagem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -607,12 +731,18 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("DataCriacao")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<DateTime?>("DataFalha")
+                        .HasColumnType("datetime2(0)");
+
                     b.Property<DateTime?>("DataProcessamento")
                         .HasColumnType("datetime2(0)");
 
                     b.Property<string>("Payload")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime?>("ProximaTentativaEm")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<int>("Tentativas")
                         .HasColumnType("int");
@@ -634,7 +764,7 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("DataCriacao")
                         .HasDatabaseName("IX_OutboxMensagem_Pendentes")
-                        .HasFilter("[DataProcessamento] IS NULL");
+                        .HasFilter("[DataProcessamento] IS NULL AND [DataFalha] IS NULL");
 
                     b.ToTable("OutboxMensagem", "dbo");
                 });
@@ -864,6 +994,9 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                     b.Property<DateTime?>("EtaCalculadoEm")
                         .HasColumnType("datetime2(0)");
 
+                    b.Property<int?>("MenorLimiarAlertado")
+                        .HasColumnType("int");
+
                     b.Property<string>("MotivoEncerramento")
                         .HasColumnType("varchar(40)");
 
@@ -893,6 +1026,8 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_SessaoAcompanhamento_Eta", "EtaAtualMinutos IS NULL OR EtaAtualMinutos >= 0");
 
                             t.HasCheckConstraint("CK_SessaoAcompanhamento_Fim", "(Status IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO') AND DataFim IS NULL AND MotivoEncerramento IS NULL) OR (Status IN ('ENCERRADO','CANCELADO') AND DataFim IS NOT NULL AND MotivoEncerramento IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SessaoAcompanhamento_Limiar", "MenorLimiarAlertado IS NULL OR MenorLimiarAlertado > 0");
 
                             t.HasCheckConstraint("CK_SessaoAcompanhamento_Status", "Status IN ('AGUARDANDO_MOTORISTA','ACOMPANHANDO','ENCERRADO','CANCELADO')");
                         });
@@ -1156,6 +1291,38 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_SessaoCompartilhamento_Motorista");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Notifications.Domain.DispositivoUsuario", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_DispositivoUsuario_Usuario");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Notifications.Domain.Notificacao", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.SessaoAcompanhamento", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoAcompanhamentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Notificacao_SessaoAcompanhamento");
+
+                    b.HasOne("RotaVan.Api.Modules.Location.Domain.SessaoCompartilhamento", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoCompartilhamentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Notificacao_SessaoCompartilhamento");
+
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Notificacao_Usuario");
                 });
 
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.CodigoMotoristaHistorico", b =>

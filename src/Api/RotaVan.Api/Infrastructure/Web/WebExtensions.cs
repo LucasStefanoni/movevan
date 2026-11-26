@@ -101,6 +101,7 @@ public static class ServiceCollectionExtensions
 
         services.AddRotaVanAutenticacao();
         services.AddRotaVanRateLimit();
+        services.AddRotaVanNotificacoesEEta(config, env);
         return services;
     }
 

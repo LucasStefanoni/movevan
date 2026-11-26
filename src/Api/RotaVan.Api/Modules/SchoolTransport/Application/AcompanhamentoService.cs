@@ -52,6 +52,7 @@ internal sealed class AcompanhamentoService(
     PassageirosDoResponsavel passageiros,
     IUsuarioAtual usuario,
     IEstadoGpsMotorista estadoGps,
+    Administration.Application.IParametrosSistema parametros,
     IRelogio relogio) : IAcompanhamentoService
 {
     /// <summary>
@@ -117,12 +118,17 @@ internal sealed class AcompanhamentoService(
         var gps = s.EstaAberta ? await estadoGps.ObterAsync(x.MotoristaId, ct) : null;
         var gpsDisponivel = gps is { Compartilhando: true, Desatualizada: false };
 
+        // RN-24: ETA só é confiável se recente (até 3 ciclos de recálculo) e com GPS atualizado.
+        var ciclo = TimeSpan.FromSeconds(await parametros.ObterInteiroAsync(
+            Administration.Application.CatalogoParametros.EtaRecalcSeconds, ct));
+        var etaRecente = s.EtaCalculadoEm is { } calculado && relogio.AgoraUtc - calculado <= 3 * ciclo;
+
         return new AcompanhamentoDto(
             s.Id, x.PassageiroId, x.PassageiroNome, s.VinculoId, s.Status, s.MotivoEncerramento, s.DataInicio, s.DataFim,
             new DestinoDto(s.DestinoLatitude, s.DestinoLongitude, s.DestinoEnderecoSnapshot),
             gps, gpsDisponivel,
             s.EtaAtualMinutos, s.EtaCalculadoEm,
-            EtaConfiavel: s.EstaAberta && gpsDisponivel && s.EtaAtualMinutos is not null,
+            EtaConfiavel: s.EstaAberta && gpsDisponivel && s.EtaAtualMinutos is not null && etaRecente,
             s.DataReferenciaEspera, s.DataConfirmacaoEsperaSolicitada);
     }
 

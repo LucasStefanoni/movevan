@@ -156,6 +156,7 @@ internal sealed class SessaoAcompanhamentoConfiguration : IEntityTypeConfigurati
             t.HasCheckConstraint("CK_SessaoAcompanhamento_Destino",
                 "DestinoLatitude BETWEEN -90 AND 90 AND DestinoLongitude BETWEEN -180 AND 180");
             t.HasCheckConstraint("CK_SessaoAcompanhamento_Eta", "EtaAtualMinutos IS NULL OR EtaAtualMinutos >= 0");
+            t.HasCheckConstraint("CK_SessaoAcompanhamento_Limiar", "MenorLimiarAlertado IS NULL OR MenorLimiarAlertado > 0");
         });
 
         b.HasKey(s => s.Id).HasName("PK_SessaoAcompanhamento");
