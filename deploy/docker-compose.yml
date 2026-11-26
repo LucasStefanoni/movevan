@@ -1,0 +1,91 @@
+# RotaVan em um VPS (spec 12): SQL Server + migração + API + Nginx com o painel.
+# Uso (na pasta deploy/, com .env preenchido a partir de .env.example):
+#   docker compose build
+#   docker compose up -d
+# O banco NÃO expõe porta para fora; só a rede interna fala com ele.
+
+name: rotavan
+
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: "Express"          # validar licença/limites antes da produção (spec 12)
+      MSSQL_SA_PASSWORD: ${SQL_SA_PASSWORD:?defina SQL_SA_PASSWORD}
+      TZ: UTC
+    volumes:
+      - sqldata:/var/opt/mssql
+      - ./backups:/var/opt/mssql/backup
+    networks: [interna]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1' -b -o /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  # Aplica as migrations com um login de DDL e termina. Roda a cada deploy, antes da API.
+  migrador:
+    image: rotavan-api:${VERSAO:-latest}
+    build: { context: .., dockerfile: src/Api/Dockerfile }
+    command: ["dotnet", "RotaVan.Api.dll", "migrar"]
+    environment:
+      ConnectionStrings__RotaVan: "Server=sqlserver;Database=RotaVan;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY}
+      Notificacoes__Worker__Habilitado: "false"
+      Acompanhamento__Worker__Habilitado: "false"
+      Location__LimpezaGps__Habilitada: "false"
+    depends_on:
+      sqlserver: { condition: service_healthy }
+    networks: [interna]
+    restart: "no"
+
+  api:
+    image: rotavan-api:${VERSAO:-latest}
+    environment:
+      # Login da aplicação com privilégio mínimo (deploy/sql/usuario-aplicacao.sql): sem DDL, sem alterar auditoria.
+      ConnectionStrings__RotaVan: "Server=sqlserver;Database=RotaVan;User Id=rotavan_app;Password=${SQL_APP_PASSWORD:?defina SQL_APP_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      Jwt__SigningKey: ${JWT_SIGNING_KEY}
+      AllowedHosts: ${DOMINIO:?defina DOMINIO}
+      Eta__Provedor: ${ETA_PROVEDOR:-Indisponivel}
+      Eta__GoogleRoutes__ApiKey: ${GOOGLE_ROUTES_API_KEY:-}
+      Notificacoes__Push__Provedor: ${PUSH_PROVEDOR:-Desligado}
+      Notificacoes__Firebase__CredenciaisArquivo: /run/secrets/firebase.json
+      OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
+      OTEL_EXPORTER_OTLP_HEADERS: ${OTEL_EXPORTER_OTLP_HEADERS:-}
+    secrets:
+      - source: firebase
+        target: firebase.json
+    depends_on:
+      migrador: { condition: service_completed_successfully }
+    networks: [interna]
+    restart: unless-stopped
+
+  web:
+    image: rotavan-web:${VERSAO:-latest}
+    build: { context: .., dockerfile: frontend/admin-angular/Dockerfile }
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+      - ./certbot-www:/var/www/certbot:ro
+    depends_on: [api]
+    networks: [interna]
+    restart: unless-stopped
+
+networks:
+  interna:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16   # contida em Proxy:RedesConfiaveis (172.16.0.0/12)
+
+volumes:
+  sqldata:
+
+secrets:
+  firebase:
+    file: ${FIREBASE_CREDENCIAIS:-./secrets/firebase.json}

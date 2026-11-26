@@ -113,6 +113,25 @@ internal sealed class TradutorEventos(AppDbContext db, ILogger<TradutorEventos> 
                 break;
             }
 
+            case TiposEvento.SolicitacaoTitularCriada:
+            {
+                var admins = await db.Usuarios.Where(u => u.TipoUsuario == TipoUsuario.ADMINISTRADOR &&
+                                                         u.StatusCadastro == StatusCadastro.APROVADO)
+                    .Select(u => u.Id).ToListAsync(ct);
+                foreach (var admin in admins)
+                    Para(admin, TiposNotificacao.SolicitacaoTitular, "Nova solicitação de titular (LGPD)",
+                        "Há uma solicitação de direitos do titular aguardando análise no painel.");
+                break;
+            }
+            case TiposEvento.SolicitacaoTitularConcluida:
+            {
+                var atendida = Texto(p, "status") == "ATENDIDA";
+                Para(Long(p, "usuarioId"), TiposNotificacao.SolicitacaoTitular,
+                    atendida ? "Sua solicitação foi atendida" : "Sua solicitação foi analisada",
+                    $"{(atendida ? "Atendida" : "Não atendida")}: {Texto(p, "resposta")}");
+                break;
+            }
+
             default:
                 logger.LogWarning("Evento de outbox sem tradução para notificação: {Tipo}", evento.Tipo);
                 break;

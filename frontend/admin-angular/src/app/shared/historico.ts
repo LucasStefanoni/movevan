@@ -20,6 +20,9 @@ const ACOES: Record<string, string> = {
   VINCULO_REJEITADO: 'Vínculo rejeitado',
   VINCULO_ENCERRADO: 'Vínculo encerrado',
   VINCULO_CANCELADO_DESATIVACAO: 'Solicitação cancelada (passageiro desativado)',
+  EXPORTACAO_DADOS_TITULAR: 'Exportação de dados pelo titular',
+  SOLICITACAO_TITULAR_CRIADA: 'Solicitação LGPD aberta',
+  SOLICITACAO_TITULAR_CONCLUIDA: 'Solicitação LGPD concluída',
 };
 
 export function rotuloAcao(acao: string): string {

@@ -32,6 +32,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ParametroSistema> Parametros => Set<ParametroSistema>();
     public DbSet<DocumentoLegal> DocumentosLegais => Set<DocumentoLegal>();
     public DbSet<AceiteDocumento> AceitesDocumento => Set<AceiteDocumento>();
+    public DbSet<SolicitacaoTitular> SolicitacoesTitular => Set<SolicitacaoTitular>();
     public DbSet<OutboxMensagem> Outbox => Set<OutboxMensagem>();
     public DbSet<Notificacao> Notificacoes => Set<Notificacao>();
     public DbSet<DispositivoUsuario> Dispositivos => Set<DispositivoUsuario>();

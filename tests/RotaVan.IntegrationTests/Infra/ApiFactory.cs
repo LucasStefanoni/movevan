@@ -19,10 +19,11 @@ namespace RotaVan.IntegrationTests.Infra;
 /// Sobe a API contra um banco SQL Server exclusivo da execução (criado e removido pelos testes).
 /// Servidor padrão: .\SQLEXPRESS; sobrescreva com ROTAVAN_TEST_SQLSERVER.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string AdminEmail = "admin@rotavan.test";
     public const string AdminSenha = "Admin12345";
+    public const string ChaveJwtTeste = "chave-de-teste-integracao-com-mais-de-32-bytes!!";
 
     private readonly string _connectionString;
 
@@ -42,10 +43,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        ConfigurarBase(builder);
+        Ajustar(builder);
+    }
+
+    /// <summary>Permite a fábricas derivadas sobrescrever configurações (ex.: limites baixos de rate limit).</summary>
+    protected virtual void Ajustar(IWebHostBuilder builder) { }
+
+    private void ConfigurarBase(IWebHostBuilder builder)
+    {
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:RotaVan", _connectionString);
-        builder.UseSetting("Jwt:SigningKey", "chave-de-teste-integracao-com-mais-de-32-bytes!!");
+        builder.UseSetting("Jwt:SigningKey", ChaveJwtTeste);
         builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
+        builder.UseSetting("RateLimiting:GlobalPermitLimit", "100000");
         // Os testes chamam limpeza, outbox, entrega, ETA e espera diretamente, de forma determinística.
         builder.UseSetting("Location:LimpezaGps:Habilitada", "false");
         builder.UseSetting("Notificacoes:Worker:Habilitado", "false");

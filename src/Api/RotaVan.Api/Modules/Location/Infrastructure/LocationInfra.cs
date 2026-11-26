@@ -47,7 +47,8 @@ internal sealed class PublicadorRastreamentoSignalR(IHubContext<RastreamentoHub>
 /// Job diário de retenção GPS (spec 7, "Retenção"). Registra duração e quantidade; falhas são logadas e a
 /// próxima execução tenta de novo. Desligável por configuração (Location:LimpezaGps:Habilitada).
 /// </summary>
-internal sealed class LimpezaGpsWorker(IServiceScopeFactory scopes, IConfiguration config, ILogger<LimpezaGpsWorker> logger)
+internal sealed class LimpezaGpsWorker(IServiceScopeFactory scopes, IConfiguration config,
+    Api.Infrastructure.Observabilidade.MetricasRotaVan metricas, ILogger<LimpezaGpsWorker> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -70,10 +71,13 @@ internal sealed class LimpezaGpsWorker(IServiceScopeFactory scopes, IConfigurati
                     "Limpeza de GPS concluída: {Excluidas} localizações e {Ultimas} últimas posições anteriores a {Limite:o} em {Duracao} ms.",
                     resultado.LocalizacoesExcluidas, resultado.UltimasPosicoesApagadas, resultado.Limite,
                     (DateTime.UtcNow - inicio).TotalMilliseconds);
+                metricas.LocalizacoesExcluidas.Add(resultado.LocalizacoesExcluidas);
+                metricas.ExecucoesLimpeza.Add(1, new KeyValuePair<string, object?>("resultado", "ok"));
             }
             catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "Falha na limpeza diária de GPS.");
+                metricas.ExecucoesLimpeza.Add(1, new KeyValuePair<string, object?>("resultado", "falha"));
             }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }

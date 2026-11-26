@@ -20,7 +20,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 6 — ETA/Notificações | Backend pronto com simuladores: ETA por rota (matriz por motorista), alertas 10/5/2 idempotentes, espera de 1 h, outbox com retry, push FCM, histórico e monitoramento. Integrações Google/Firebase escritas, a validar com chaves reais. |
 | Painel Angular | Pronto: filas de cadastros e vínculos, gestão de contas, parâmetros, auditoria e monitoramento. Ver [`frontend/admin-angular/README.md`](frontend/admin-angular/README.md). |
 | App Flutter | Não iniciado (SDK não instalado). |
-| 7 a 8 | Não iniciadas. |
+| 7 — Hardening | Feito no código: dependências sem vulnerabilidades, cabeçalhos/limites/IP real, health checks, OpenTelemetry, LGPD (exportação e solicitações), testes de segurança, backup/restauração testados localmente. Containers e Nginx escritos, ainda não executados. Ver [`docs/operacao.md`](docs/operacao.md). |
+| 8 — Piloto | Não iniciada. |
 
 ## Estrutura
 
@@ -80,6 +81,14 @@ dotnet ef migrations add <Nome> -p src/Api/RotaVan.Api -o Infrastructure/Persist
 ```
 
 ## Testes
+
+Verificação completa (build sem avisos, vulnerabilidades, testes .NET e Angular, build do painel):
+
+```powershell
+.\deploy\scripts\verificar.ps1
+```
+
+Só os testes do backend:
 
 ```powershell
 dotnet test

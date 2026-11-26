@@ -48,9 +48,21 @@ public sealed class LocalizacaoMotoristaController(ILocalizacaoConsultaService s
 /// a partir da identidade validada (spec 8, SignalR). Eventos: LocationUpdated, SharingStarted, SharingStopped.
 /// </summary>
 [Authorize(Policy = Politicas.Aprovado)]
-public sealed class RastreamentoHub : Hub
+public sealed class RastreamentoHub(RotaVan.Api.Infrastructure.Observabilidade.MetricasRotaVan metricas) : Hub
 {
     public const string Rota = "/hubs/rastreamento";
+
+    public override Task OnConnectedAsync()
+    {
+        metricas.ConexoesSignalR.Add(1);
+        return base.OnConnectedAsync();
+    }
+
+    public override Task OnDisconnectedAsync(Exception? exception)
+    {
+        metricas.ConexoesSignalR.Add(-1);
+        return base.OnDisconnectedAsync(exception);
+    }
 }
 
 public static class EventosRastreamento

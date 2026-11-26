@@ -4,6 +4,7 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using RotaVan.Api.Infrastructure.Observabilidade;
 using RotaVan.Api.Infrastructure.Persistence;
 using RotaVan.Api.Modules.Administration.Application;
 using RotaVan.Api.Modules.Identity.Application;
@@ -76,6 +77,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAcompanhamentoService, AcompanhamentoService>();
         services.AddScoped<IEncerramentoAcompanhamento, EncerramentoAcompanhamento>();
         services.AddScoped<ILegalService, LegalService>();
+        services.AddScoped<IDireitosTitularService, DireitosTitularService>();
+        services.AddScoped<ISolicitacoesTitularAdminService, SolicitacoesTitularAdminService>();
         services.AddScoped<IOutbox, OutboxService>();
 
         // Location
@@ -102,6 +105,8 @@ public static class ServiceCollectionExtensions
         services.AddRotaVanAutenticacao();
         services.AddRotaVanRateLimit();
         services.AddRotaVanNotificacoesEEta(config, env);
+        services.AddRotaVanEndurecimento(config);
+        services.AddRotaVanTelemetria(config);
         return services;
     }
 
@@ -198,6 +203,7 @@ public static class ServiceCollectionExtensions
         services.AddRateLimiter(o =>
         {
             o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+            o.GlobalLimiter = Endurecimento.LimiteGlobal();
             o.AddPolicy(PoliticasRateLimit.Auth, http =>
             {
                 var config = http.RequestServices.GetRequiredService<IConfiguration>();

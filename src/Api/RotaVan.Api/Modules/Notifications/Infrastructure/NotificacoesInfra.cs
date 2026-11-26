@@ -26,7 +26,8 @@ public sealed class EnvioPushSimulado(ILogger<EnvioPushSimulado> logger) : IEnvi
         if (token.StartsWith("falha", StringComparison.Ordinal)) return Task.FromResult(ResultadoPush.FalhaTemporaria);
 
         Enviadas.Enqueue((token, titulo, mensagem, dados));
-        logger.LogInformation("[push simulado] {Titulo}: {Mensagem}", titulo, mensagem);
+        // Só o título: a mensagem pode conter nome de criança (spec 9: logs sem dados sensíveis).
+        logger.LogInformation("[push simulado] {Titulo}", titulo);
         return Task.FromResult(ResultadoPush.Sucesso);
     }
 }

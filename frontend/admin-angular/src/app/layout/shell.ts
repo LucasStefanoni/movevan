@@ -70,6 +70,7 @@ export class ShellComponent {
     { rota: '/cadastros', titulo: 'Cadastros pendentes', icone: 'how_to_reg' },
     { rota: '/vinculos', titulo: 'Vínculos', icone: 'link' },
     { rota: '/usuarios', titulo: 'Contas', icone: 'group' },
+    { rota: '/lgpd', titulo: 'Solicitações LGPD', icone: 'privacy_tip' },
     { rota: '/parametros', titulo: 'Parâmetros', icone: 'tune' },
     { rota: '/auditoria', titulo: 'Auditoria', icone: 'history' },
   ];

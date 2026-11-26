@@ -1,5 +1,6 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using RotaVan.Api.Infrastructure.Observabilidade;
 using RotaVan.Api.Infrastructure.Persistence;
 using RotaVan.Api.Modules.Notifications.Domain;
 using RotaVan.Api.Modules.SchoolTransport.Domain;
@@ -135,6 +136,7 @@ internal sealed class ProcessadorOutbox(
     AppDbContext db,
     TradutorEventos tradutor,
     IRelogio relogio,
+    MetricasRotaVan metricas,
     ILogger<ProcessadorOutbox> logger) : IProcessadorOutbox
 {
     public async Task<int> ProcessarAsync(int limite, CancellationToken ct)
@@ -183,6 +185,7 @@ internal sealed class ProcessadorOutbox(
         mensagem.RegistrarFalha($"{ex.GetType().Name}: {ex.Message}", agora);
         await db.SaveChangesAsync(ct);
         db.ChangeTracker.Clear();
+        metricas.FalhasOutbox.Add(1, new KeyValuePair<string, object?>("definitiva", mensagem.DataFalha is not null));
 
         if (mensagem.DataFalha is not null)
             logger.LogError(ex, "Evento da outbox {Id} ({Tipo}) falhou definitivamente após {Tentativas} tentativas.",
@@ -205,6 +208,7 @@ internal sealed class EntregaNotificacoes(
     IEnvioPush push,
     INotificadorTempoReal tempoReal,
     IRelogio relogio,
+    MetricasRotaVan metricas,
     ILogger<EntregaNotificacoes> logger) : IEntregaNotificacoes
 {
     public async Task<int> EntregarAsync(int limite, CancellationToken ct)
@@ -237,6 +241,7 @@ internal sealed class EntregaNotificacoes(
                 (s.Status == StatusAcompanhamento.AGUARDANDO_MOTORISTA || s.Status == StatusAcompanhamento.ACOMPANHANDO), ct))
         {
             n.Descartar("Sessão de acompanhamento encerrada antes da entrega.");
+            Registrar("descartada");
             return;
         }
 
@@ -272,7 +277,17 @@ internal sealed class EntregaNotificacoes(
         // Sem aparelho registrado, a notificação fica no histórico (RF-15) e conta como entregue.
         if (falhaTemporaria) n.RegistrarFalha("Falha temporária no provedor de push.", agora);
         else n.MarcarEnviada(agora);
+
+        Registrar(n.StatusEnvio switch
+        {
+            StatusEnvioNotificacao.ENVIADA => "enviada",
+            StatusEnvioNotificacao.FALHA => "falha",
+            _ => "falha_temporaria"
+        });
     }
+
+    private void Registrar(string resultado) =>
+        metricas.EntregasNotificacao.Add(1, new KeyValuePair<string, object?>("resultado", resultado));
 }
 
 // ============================================================ monitoramento

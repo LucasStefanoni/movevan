@@ -16,6 +16,44 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Fase 7 (hardening)
+
+### Decisões do dono do produto
+- **Sem CI em nuvem por enquanto.** `deploy/scripts/verificar.ps1` roda build (avisos = erro), varredura de
+  vulnerabilidades .NET/npm, todos os testes e o build do painel. **[aprovado]**
+- **Painel mantém o refresh token em `sessionStorage`.** Mitigação: CSP estrita no Nginx (só scripts do próprio
+  domínio). **[aprovado]**
+- **Observabilidade via OpenTelemetry/OTLP**, desligada por padrão. **[aprovado]**
+- **LGPD básico agora**: exportação self-service e solicitações do titular. **[aprovado]**
+
+### Dependências
+- Atualizados ASP.NET/EF de 9.0.11 para 9.0.23: o cliente SignalR 9.0.11 trazia vulnerabilidade **alta**
+  (GHSA-334f-vvp4-7g6p). Runtime local é 9.0.18 — atualizar a máquina; a imagem Docker usa o patch mais recente.
+- OpenTelemetry fixado na linha **1.20.x**: a 1.21 depende de Microsoft.Extensions 11 (só .NET 10+).
+
+### API
+- Forwarded headers só da rede do Docker (`Proxy:RedesConfiaveis`), cabeçalhos de segurança, `no-store`,
+  corpo máximo 1 MB (413 em ProblemDetails), limite global por usuário/IP (300/min, configurável).
+- `/health/live` e `/health/ready` (SQL Server); bloqueados no Nginx para acesso externo.
+- Comando `migrar` (container de migração com login de DDL); a API roda com `rotavan_app`, que **não** pode
+  alterar/apagar auditoria nem fazer DDL (`deploy/sql/usuario-aplicacao.sql`, validado localmente).
+- Logs JSON em produção; o simulador de push não registra mais o texto da mensagem (podia conter nome de criança).
+
+### LGPD (art. 18)
+- `GET /me/exportacao`: todos os dados do titular em JSON (perfil, aceites, passageiros e endereços, vínculos,
+  acompanhamentos, veículo e histórico GPS do motorista, notificações, aparelhos, sessões, solicitações). Token FCM
+  e hashes não são exportados. Nome do motorista só para vínculos que foram aprovados (mesma regra do app). Auditado.
+- `POST /me/solicitacoes-titular` (EXCLUSAO, CORRECAO, REVOGACAO_CONSENTIMENTO, INFORMACAO), uma aberta por tipo;
+  disponível também a cadastros pendentes. Administradores são notificados; a conclusão (atendida/recusada) exige
+  resposta, é auditada e notificada ao titular.
+- **Concluir uma exclusão NÃO apaga nem anonimiza dados automaticamente.** O procedimento (o que anonimizar, o que
+  reter por obrigação legal, prazos) depende da revisão jurídica. **[confirmar]**
+- Painel: tela "Solicitações LGPD".
+
+### Ainda não feito (depende de infraestrutura/terceiros)
+- Construir e subir os containers; certificado TLS real; teste de carga (`tests/carga`, k6) em homologação;
+  testes em aparelhos reais; revisão jurídica; definição de SLO, RPO/RTO e política de incidentes.
+
 ## 2026-11-26 — Painel administrativo (Angular)
 
 - Angular 21 (LTS até mai/2027), standalone, signals e zoneless; Angular Material 21; testes com Vitest.

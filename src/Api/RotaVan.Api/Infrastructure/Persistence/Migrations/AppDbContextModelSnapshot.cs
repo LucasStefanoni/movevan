@@ -18,7 +18,7 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("dbo")
-                .HasAnnotation("ProductVersion", "9.0.11")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -477,6 +477,63 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("DocumentoLegal", "dbo", t =>
                         {
                             t.HasCheckConstraint("CK_DocumentoLegal_Tipo", "TipoDocumento IN ('TERMOS_USO','POLITICA_PRIVACIDADE')");
+                        });
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Legal.Domain.SolicitacaoTitular", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("ConcluidaPorUsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DataConclusao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataSolicitacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Detalhes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Resposta")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasColumnType("varchar(30)");
+
+                    b.Property<long>("UsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_SolicitacaoTitular");
+
+                    b.HasIndex("ConcluidaPorUsuarioId");
+
+                    b.HasIndex(new[] { "Status", "DataSolicitacao" }, "IX_SolicitacaoTitular_Status_Data");
+
+                    b.HasIndex(new[] { "UsuarioId", "Tipo" }, "UX_SolicitacaoTitular_Aberta")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'ABERTA'");
+
+                    b.ToTable("SolicitacaoTitular", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_SolicitacaoTitular_Conclusao", "Status = 'ABERTA' OR (DataConclusao IS NOT NULL AND ConcluidaPorUsuarioId IS NOT NULL AND Resposta IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SolicitacaoTitular_Status", "Status IN ('ABERTA','ATENDIDA','RECUSADA')");
+
+                            t.HasCheckConstraint("CK_SolicitacaoTitular_Tipo", "Tipo IN ('EXCLUSAO','CORRECAO','REVOGACAO_CONSENTIMENTO','INFORMACAO')");
                         });
                 });
 
@@ -1271,6 +1328,22 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_AceiteDocumento_Usuario");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Legal.Domain.SolicitacaoTitular", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ConcluidaPorUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_SolicitacaoTitular_ConcluidaPor");
+
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_SolicitacaoTitular_Usuario");
                 });
 
             modelBuilder.Entity("RotaVan.Api.Modules.Location.Domain.LocalizacaoMotorista", b =>

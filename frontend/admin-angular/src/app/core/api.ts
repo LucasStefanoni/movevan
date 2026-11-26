@@ -12,6 +12,8 @@ import {
   Pagina,
   Parametro,
   RegistroAuditoria,
+  SolicitacaoTitular,
+  StatusSolicitacaoTitular,
   TipoUsuario,
   VinculoDetalheAdmin,
   VinculoResumoAdmin,
@@ -84,6 +86,15 @@ export class AdminApi {
 
   auditoria(filtro: FiltroAuditoria): Observable<Pagina<RegistroAuditoria>> {
     return this.http.get<Pagina<RegistroAuditoria>>(`${BASE}/auditoria`, { params: parametros(filtro) });
+  }
+
+  // ---------------------------------------------------------------- LGPD
+  solicitacoesTitular(status: StatusSolicitacaoTitular | null, pagina: number, tamanhoPagina: number): Observable<Pagina<SolicitacaoTitular>> {
+    return this.http.get<Pagina<SolicitacaoTitular>>(`${BASE}/solicitacoes-titular`, { params: parametros({ status, pagina, tamanhoPagina }) });
+  }
+
+  concluirSolicitacaoTitular(id: number, atendida: boolean, resposta: string): Observable<SolicitacaoTitular> {
+    return this.http.post<SolicitacaoTitular>(`${BASE}/solicitacoes-titular/${id}/concluir`, { atendida, resposta });
   }
 
   monitoramento(): Observable<Monitoramento> {

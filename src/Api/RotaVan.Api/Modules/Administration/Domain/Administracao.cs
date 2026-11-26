@@ -44,6 +44,9 @@ public static class AcoesAuditoria
     public const string VinculoRejeitado = "VINCULO_REJEITADO";
     public const string VinculoEncerrado = "VINCULO_ENCERRADO";
     public const string VinculoCanceladoPorDesativacao = "VINCULO_CANCELADO_DESATIVACAO";
+    public const string ExportacaoDados = "EXPORTACAO_DADOS_TITULAR";
+    public const string SolicitacaoTitularCriada = "SOLICITACAO_TITULAR_CRIADA";
+    public const string SolicitacaoTitularConcluida = "SOLICITACAO_TITULAR_CONCLUIDA";
     public const string AdministradorProvisionado = "ADMINISTRADOR_PROVISIONADO";
     public const string ParametroAlterado = "PARAMETRO_ALTERADO";
     public const string ReusoRefreshToken = "REUSO_REFRESH_TOKEN_DETECTADO";

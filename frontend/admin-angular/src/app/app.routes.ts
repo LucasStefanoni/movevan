@@ -32,6 +32,7 @@ export const routes: Routes = [
         title: 'Parâmetros · RotaVan Admin',
         loadComponent: () => import('./paginas/parametros').then((m) => m.ParametrosPage),
       },
+      { path: 'lgpd', title: 'Solicitações LGPD · RotaVan Admin', loadComponent: () => import('./paginas/lgpd').then((m) => m.LgpdPage) },
       { path: 'auditoria', title: 'Auditoria · RotaVan Admin', loadComponent: () => import('./paginas/auditoria').then((m) => m.AuditoriaPage) },
     ],
   },

@@ -36,6 +36,7 @@ internal sealed class EtaService(
     IParametrosSistema parametros,
     IPublicadorEta publicador,
     IRelogio relogio,
+    RotaVan.Api.Infrastructure.Observabilidade.MetricasRotaVan metricas,
     ILogger<EtaService> logger) : IEtaService
 {
     private sealed record Sessao(long Id, long MotoristaId, long ResponsavelId, long PassageiroId, string Passageiro,
@@ -99,10 +100,14 @@ internal sealed class EtaService(
 
                 if (!await GravarEtaAsync(s.Id, eta, agora, ct)) continue; // sessão fechou no meio do ciclo
                 if (eta is null) indisponiveis++; else calculadas++;
+                metricas.CalculosEta.Add(1, new KeyValuePair<string, object?>("resultado", eta is null ? "indisponivel" : "ok"));
 
                 if (eta is { } minutos && LimiaresChegada.Avaliar(minutos, limiares, s.MenorLimiarAlertado) is { } limiar &&
                     await CriarAlertaAsync(s, limiar, minutos, agora, ct))
+                {
                     alertas++;
+                    metricas.AlertasChegada.Add(1, new KeyValuePair<string, object?>("limiar", limiar));
+                }
 
                 await Publicar(s, eta, agora, ct);
             }

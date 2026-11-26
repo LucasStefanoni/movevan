@@ -8,10 +8,16 @@ builder.Services.AddRotaVan(builder.Configuration, builder.Environment);
 
 var app = builder.Build();
 
+// Comandos de implantação (rodam e saem, sem subir o servidor HTTP).
 if (args.Contains("provisionar-admin"))
     return await app.ProvisionarAdminAsync();
+if (args.Contains("migrar"))
+    return await app.MigrarBancoAsync();
 
+// Atrás do Nginx: IP e esquema reais vêm de X-Forwarded-* (só de redes confiáveis).
+app.UseForwardedHeaders();
 app.UseMiddleware<CorrelationIdMiddleware>();
+app.UseRotaVanCabecalhosSeguranca();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -29,6 +35,7 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
+app.MapRotaVanHealth();
 app.MapControllers();
 app.MapHub<RotaVan.Api.Modules.Location.Presentation.RastreamentoHub>(
     RotaVan.Api.Modules.Location.Presentation.RastreamentoHub.Rota);

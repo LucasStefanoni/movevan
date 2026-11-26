@@ -22,6 +22,34 @@ internal sealed class DocumentoLegalConfiguration : IEntityTypeConfiguration<Doc
     }
 }
 
+internal sealed class SolicitacaoTitularConfiguration : IEntityTypeConfiguration<SolicitacaoTitular>
+{
+    public void Configure(EntityTypeBuilder<SolicitacaoTitular> b)
+    {
+        b.ToTable("SolicitacaoTitular", t =>
+        {
+            t.HasCheckConstraint("CK_SolicitacaoTitular_Tipo", "Tipo IN ('EXCLUSAO','CORRECAO','REVOGACAO_CONSENTIMENTO','INFORMACAO')");
+            t.HasCheckConstraint("CK_SolicitacaoTitular_Status", "Status IN ('ABERTA','ATENDIDA','RECUSADA')");
+            t.HasCheckConstraint("CK_SolicitacaoTitular_Conclusao",
+                "Status = 'ABERTA' OR (DataConclusao IS NOT NULL AND ConcluidaPorUsuarioId IS NOT NULL AND Resposta IS NOT NULL)");
+        });
+        b.HasKey(s => s.Id).HasName("PK_SolicitacaoTitular");
+        b.Property(s => s.Tipo).HasConversion<string>().HasColumnType("varchar(30)");
+        b.Property(s => s.Status).HasConversion<string>().HasColumnType("varchar(20)");
+        b.Property(s => s.Detalhes).HasMaxLength(SolicitacaoTitular.TextoMaximo);
+        b.Property(s => s.Resposta).HasMaxLength(SolicitacaoTitular.TextoMaximo);
+
+        b.HasOne<Usuario>().WithMany().HasForeignKey(s => s.UsuarioId)
+            .HasConstraintName("FK_SolicitacaoTitular_Usuario").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(s => s.ConcluidaPorUsuarioId)
+            .HasConstraintName("FK_SolicitacaoTitular_ConcluidaPor").OnDelete(DeleteBehavior.NoAction);
+
+        // Uma solicitação aberta por tipo e titular.
+        b.HasIndex(s => new { s.UsuarioId, s.Tipo }, "UX_SolicitacaoTitular_Aberta").IsUnique().HasFilter("[Status] = 'ABERTA'");
+        b.HasIndex(s => new { s.Status, s.DataSolicitacao }, "IX_SolicitacaoTitular_Status_Data");
+    }
+}
+
 internal sealed class AceiteDocumentoConfiguration : IEntityTypeConfiguration<AceiteDocumento>
 {
     public void Configure(EntityTypeBuilder<AceiteDocumento> b)

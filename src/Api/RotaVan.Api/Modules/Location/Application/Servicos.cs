@@ -91,6 +91,7 @@ internal sealed class CompartilhamentoService(
     IPublicadorRastreamento publicador,
     IOutbox outbox,
     IRelogio relogio,
+    RotaVan.Api.Infrastructure.Observabilidade.MetricasRotaVan metricas,
     ILogger<CompartilhamentoService> logger) : ICompartilhamentoService, IEncerramentoCompartilhamento
 {
     /// <summary>
@@ -180,6 +181,9 @@ internal sealed class CompartilhamentoService(
         foreach (var a in ativadas)
             await Publicar(() => publicador.AcompanhamentoAlteradoAsync(a.ResponsavelId,
                 new AcompanhamentoEvento(a.SessaoId, a.PassageiroId, StatusAcompanhamento.ACOMPANHANDO, null), ct));
+
+        foreach (var a in avaliacoes)
+            metricas.PontosGps.Add(1, new KeyValuePair<string, object?>("resultado", a.Descarte?.ToString() ?? "ACEITO"));
 
         return new EnvioLocalizacoesResponse(aceitos.Count,
             avaliacoes.Where(a => !a.Aceito).Select(a => new PontoDescartadoDto(a.Ponto.Indice, a.Descarte!.Value)).ToList());

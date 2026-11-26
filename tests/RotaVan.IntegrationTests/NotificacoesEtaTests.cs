@@ -342,7 +342,7 @@ public class NotificacoesEtaTests(ApiFactory api)
         await RecalcularEtaAsync(); // sessão fechada: nada novo
         await ProcessarNotificacoesAsync();
 
-        var alerta = Assert.Single((await NotificacoesDoUsuarioAsync(c.Responsavel.Id)).Where(n => n.Tipo == TiposNotificacao.AlertaChegada));
+        var alerta = Assert.Single(await NotificacoesDoUsuarioAsync(c.Responsavel.Id), n => n.Tipo == TiposNotificacao.AlertaChegada);
         Assert.Equal(StatusEnvioNotificacao.DESCARTADA, alerta.StatusEnvio); // criado antes, descartado na entrega
         Assert.DoesNotContain(Push.Enviadas, p => p.Titulo == "Motorista chegando" && p.Dados.TryGetValue("acompanhamentoId", out var id)
                                                   && id == c.AcompanhamentoId.ToString());
@@ -360,7 +360,7 @@ public class NotificacoesEtaTests(ApiFactory api)
             ("@id", c.AcompanhamentoId));
 
         await Verificar(); // antes de 60 min: nada
-        Assert.Empty((await NotificacoesDoUsuarioAsync(c.Responsavel.Id)).Where(n => n.Tipo == TiposNotificacao.EsperaProlongada));
+        Assert.DoesNotContain(await NotificacoesDoUsuarioAsync(c.Responsavel.Id), n => n.Tipo == TiposNotificacao.EsperaProlongada);
 
         await Envelhecer();
         await Verificar();
@@ -376,7 +376,7 @@ public class NotificacoesEtaTests(ApiFactory api)
 
         await c.ResponsavelCliente.PostAsync($"/api/v1/acompanhamentos/{c.AcompanhamentoId}/continuar-espera", null);
         await Verificar();
-        Assert.Single((await NotificacoesDoUsuarioAsync(c.Responsavel.Id)).Where(n => n.Tipo == TiposNotificacao.EsperaProlongada));
+        Assert.Single(await NotificacoesDoUsuarioAsync(c.Responsavel.Id), n => n.Tipo == TiposNotificacao.EsperaProlongada);
 
         await Task.Delay(1100); // nova referência de espera em outro segundo
         await Envelhecer();

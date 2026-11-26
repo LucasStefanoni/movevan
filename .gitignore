@@ -17,3 +17,9 @@ dist/
 .angular/
 .dart_tool/
 build/
+
+# Implantação (segredos e dados locais)
+deploy/.env
+deploy/backups/
+deploy/secrets/
+deploy/certbot-www/

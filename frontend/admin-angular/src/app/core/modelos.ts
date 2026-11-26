@@ -192,6 +192,23 @@ export interface Monitoramento {
   provedorRotas: string;
 }
 
+export type TipoSolicitacaoTitular = 'EXCLUSAO' | 'CORRECAO' | 'REVOGACAO_CONSENTIMENTO' | 'INFORMACAO';
+export type StatusSolicitacaoTitular = 'ABERTA' | 'ATENDIDA' | 'RECUSADA';
+
+export interface SolicitacaoTitular {
+  id: number;
+  usuarioId: number;
+  nomeCompleto: string;
+  email: string;
+  tipo: TipoSolicitacaoTitular;
+  detalhes: string | null;
+  status: StatusSolicitacaoTitular;
+  dataSolicitacao: string;
+  dataConclusao: string | null;
+  concluidaPorUsuarioId: number | null;
+  resposta: string | null;
+}
+
 export interface FiltroUsuarios {
   status?: StatusCadastro | null;
   tipoUsuario?: TipoUsuario | null;

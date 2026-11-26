@@ -58,6 +58,8 @@ public static class TiposEvento
     public const string CompartilhamentoIniciado = "CompartilhamentoIniciado";
     public const string CompartilhamentoEncerrado = "CompartilhamentoEncerrado";
     public const string AcompanhamentoEncerrado = "AcompanhamentoEncerrado";
+    public const string SolicitacaoTitularCriada = "SolicitacaoTitularCriada";
+    public const string SolicitacaoTitularConcluida = "SolicitacaoTitularConcluida";
 }
 
 /// <summary>
@@ -81,6 +83,7 @@ public static class TiposNotificacao
     public const string Acompanhamento = "ACOMPANHAMENTO";
     public const string AlertaChegada = "ALERTA_CHEGADA";
     public const string EsperaProlongada = "ESPERA_PROLONGADA";
+    public const string SolicitacaoTitular = "SOLICITACAO_TITULAR";
 
     /// <summary>Tipos que deixam de valer quando a sessão de acompanhamento termina.</summary>
     public static bool DependeDeSessaoAberta(string tipo) => tipo is AlertaChegada or EsperaProlongada;
