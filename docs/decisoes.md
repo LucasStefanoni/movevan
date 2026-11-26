@@ -16,6 +16,31 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — App Flutter (responsável e motorista)
+- Um único app (RESPONSAVEL e MOTORISTA); conta de ADMINISTRADOR é recusada no login do app.
+- Flutter 3.50: Material vem do pacote `material_ui` (`package:flutter/material.dart` está obsoleto);
+  textos e seletores do Material em pt-BR via `GlobalMaterialLocalizations.delegates` do `material_ui`.
+- Configuração por `--dart-define-from-file=config/local.json` (fora do git): `API_BASE_URL` e `MAPS_API_KEY`.
+  A chave do Maps no Android vem de `android/local.properties` e no iOS de `ios/Flutter/Local.xcconfig`
+  (ambos fora do git). Sem chave, o app mostra as coordenadas e permite informá-las manualmente.
+- Sessão: refresh token no armazenamento seguro do aparelho (`flutter_secure_storage`); access token só em
+  memória. Renovação única para 401 simultâneos; refresh rejeitado leva ao login.
+- Ponto de embarque: marcado no mapa (toque/arrastar), pela localização atual ou por coordenadas. Busca de
+  endereço (geocoding) fica para depois — exigiria a Geocoding API e custo por requisição.
+- GPS do motorista: explicação antes do pedido de permissão; Android com serviço em primeiro plano e notificação
+  fixa; iOS com atualizações em segundo plano. Captura a cada 10 m, envio no intervalo do servidor
+  (`intervaloEnvioSegundos`), fila offline de 180 pontos (descarta os mais antigos) em lotes de 30.
+  409/403 do servidor encerram o compartilhamento local.
+- Se o app reabre com sessão ATIVA no servidor e o GPS local falha (permissão/GPS desligado), a tela oferece
+  "Retomar rota" e "Encerrar rota" para a sessão não ficar presa como ATIVA.
+- Tempo real por SignalR (reconexão automática) com atualização a cada 15 s como reserva.
+- ETA só é exibido quando o servidor o marca como confiável; caso contrário, mostra só o estado (aguardando, localização indisponível).
+- Push (FCM) não integrado no app ainda: depende do projeto Firebase (adendo 26). O endpoint de registro de
+  dispositivo já existe e o app tem a chamada pronta.
+- API: CORS passa a ler origens de `Cors:OrigensPermitidas` (em Development, o app web em `http://localhost:5100`).
+  Android em debug permite HTTP só para a API local; release exige HTTPS.
+- Script `deploy/scripts/dev-contas-app.ps1` (só desenvolvimento) cria responsável e motorista aprovados e grava
+  as credenciais em `App_Data/contas-app-dev.txt` (fora do git).
 ## 2026-11-26 — Fase 7 (hardening)
 
 ### Decisões do dono do produto

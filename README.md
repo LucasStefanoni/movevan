@@ -19,7 +19,7 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 5 — Acompanhamento | Backend pronto: sessão por passageiro com snapshot do destino, estados com GPS, embarque, cancelamento, espera prolongada (resposta) e encerramento pelos demais fluxos. |
 | 6 — ETA/Notificações | Backend pronto com simuladores: ETA por rota (matriz por motorista), alertas 10/5/2 idempotentes, espera de 1 h, outbox com retry, push FCM, histórico e monitoramento. Integrações Google/Firebase escritas, a validar com chaves reais. |
 | Painel Angular | Pronto: filas de cadastros e vínculos, gestão de contas, parâmetros, auditoria e monitoramento. Ver [`frontend/admin-angular/README.md`](frontend/admin-angular/README.md). |
-| App Flutter | Não iniciado (SDK não instalado). |
+| App Flutter | Pronto para responsável e motorista: cadastro/login, passageiros com ponto de embarque no mapa, vínculo por código, acompanhamento em tempo real com ETA, GPS do motorista em segundo plano com fila offline, notificações no app e privacidade. Verificado no navegador; build Android/iOS e push FCM pendentes. Ver [`frontend/mobile-flutter/README.md`](frontend/mobile-flutter/README.md). |
 | 7 — Hardening | Feito no código: dependências sem vulnerabilidades, cabeçalhos/limites/IP real, health checks, OpenTelemetry, LGPD (exportação e solicitações), testes de segurança, backup/restauração testados localmente. Containers e Nginx escritos, ainda não executados. Ver [`docs/operacao.md`](docs/operacao.md). |
 | 8 — Piloto | Não iniciada. |
 
@@ -41,7 +41,7 @@ tests/
   RotaVan.IntegrationTests/   API + SQL Server real (banco temporário por execução)
   RotaVan.ArchitectureTests/  dependências entre camadas
 frontend/admin-angular     painel administrativo (Angular 21)
-frontend/mobile-flutter    (a criar)
+frontend/mobile-flutter    app do responsável e do motorista (Flutter 3.50)
 docs/, deploy/
 ```
 

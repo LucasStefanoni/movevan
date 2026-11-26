@@ -14,6 +14,7 @@ namespace RotaVan.Api.Infrastructure.Web;
 /// </summary>
 public static class Endurecimento
 {
+    public const string PoliticaCors = "origens-configuradas";
     public const long TamanhoMaximoCorpoBytes = 1_048_576; // 1 MB: maior payload legítimo é um lote de 30 pontos GPS
 
     public static IServiceCollection AddRotaVanEndurecimento(this IServiceCollection services, IConfiguration config)
@@ -35,6 +36,19 @@ public static class Endurecimento
         });
 
         services.AddHealthChecks().AddDbContextCheck<AppDbContext>("sqlserver", tags: ["ready"]);
+
+        // CORS só para origens explicitamente configuradas (ex.: app Flutter web em desenvolvimento).
+        // Produção não precisa: o painel é servido no mesmo domínio e os apps nativos não usam CORS.
+        var origens = config.GetSection("Cors:OrigensPermitidas").Get<string[]>() ?? [];
+        services.AddCors(o => o.AddPolicy(PoliticaCors, p =>
+        {
+            if (origens.Length > 0)
+                p.WithOrigins(origens).WithHeaders("Authorization", "Content-Type", "X-Correlation-Id", "X-Requested-With",
+                        "x-signalr-user-agent")
+                    .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
+                    .WithExposedHeaders("X-Correlation-Id", "Content-Disposition")
+                    .AllowCredentials();
+        }));
         return services;
     }
 

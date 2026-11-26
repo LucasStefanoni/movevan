@@ -1,0 +1,55 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:http/testing.dart';
+import 'package:rotavan/core/api.dart';
+import 'package:rotavan/core/modelos.dart';
+import 'package:rotavan/core/rotavan_api.dart';
+import 'package:rotavan/gps/rastreador.dart';
+
+import 'api_test.dart' show ArmazenamentoMemoria, json, tokens;
+
+/// GPS falso: só o que o Rastreador usa antes de capturar; o resto cai em noSuchMethod.
+class GeoSemPermissao implements GeolocatorPlatform {
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async => LocationPermission.denied;
+
+  @override
+  Future<LocationPermission> requestPermission() async => LocationPermission.denied;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+void main() {
+  test('sessão aberta no servidor sem permissão de GPS continua encerrável (RF-11)', () async {
+    final chamadas = <String>[];
+    final cliente = MockClient((r) async {
+      chamadas.add('${r.method} ${r.url.path}');
+      if (r.url.path.endsWith('/compartilhamentos/atual')) {
+        return json({'id': 7, 'status': 'ATIVA', 'intervaloEnvioSegundos': 10});
+      }
+      if (r.url.path.endsWith('/compartilhamentos/7/encerrar')) {
+        return json({'id': 7, 'status': 'ENCERRADA', 'intervaloEnvioSegundos': 10});
+      }
+      return json({'title': 'inesperado'}, 500);
+    });
+    final api = ApiClient(baseUrl: 'http://api', armazenamento: ArmazenamentoMemoria('r'), http: cliente)
+      ..definirTokens(Tokens.fromJson(tokens('1')));
+    final rastreador = Rastreador(RotaVanApi(api), geolocator: GeoSemPermissao());
+
+    await rastreador.retomarSeAtivo();
+
+    expect(rastreador.estado, EstadoRastreador.semPermissao);
+    expect(rastreador.sessaoAberta, isTrue, reason: 'a tela precisa oferecer "Encerrar rota"');
+
+    await rastreador.parar();
+
+    expect(chamadas, contains('POST /api/v1/motorista/compartilhamentos/7/encerrar'));
+    expect(rastreador.sessaoAberta, isFalse);
+    expect(rastreador.estado, EstadoRastreador.parado);
+    expect(rastreador.mensagem, isNull, reason: 'o aviso de permissão não vale mais após encerrar');
+  });
+}

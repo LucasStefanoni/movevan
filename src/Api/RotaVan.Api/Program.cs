@@ -32,6 +32,7 @@ else
 }
 
 app.UseHttpsRedirection();
+app.UseCors(Endurecimento.PoliticaCors);
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

@@ -148,6 +148,25 @@ public class SegurancaTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Cors_so_libera_origens_configuradas()
+    {
+        async Task<HttpResponseMessage> Preflight(string origem)
+        {
+            var req = new HttpRequestMessage(HttpMethod.Options, "/api/v1/auth/login");
+            req.Headers.Add("Origin", origem);
+            req.Headers.Add("Access-Control-Request-Method", "POST");
+            req.Headers.Add("Access-Control-Request-Headers", "content-type");
+            return await api.CreateClient().SendAsync(req);
+        }
+
+        var permitida = await Preflight("http://localhost:5100");
+        Assert.Equal("http://localhost:5100", permitida.Headers.GetValues("Access-Control-Allow-Origin").Single());
+
+        var outra = await Preflight("https://site-malicioso.example");
+        Assert.False(outra.Headers.Contains("Access-Control-Allow-Origin"));
+    }
+
+    [Fact]
     public async Task Health_checks_respondem_sem_autenticacao_e_sem_detalhes()
     {
         var cliente = api.CreateClient();

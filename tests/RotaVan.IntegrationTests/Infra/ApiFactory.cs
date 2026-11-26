@@ -57,6 +57,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", ChaveJwtTeste);
         builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
         builder.UseSetting("RateLimiting:GlobalPermitLimit", "100000");
+        builder.UseSetting("Cors:OrigensPermitidas:0", "http://localhost:5100");
         // Os testes chamam limpeza, outbox, entrega, ETA e espera diretamente, de forma determinística.
         builder.UseSetting("Location:LimpezaGps:Habilitada", "false");
         builder.UseSetting("Notificacoes:Worker:Habilitado", "false");
