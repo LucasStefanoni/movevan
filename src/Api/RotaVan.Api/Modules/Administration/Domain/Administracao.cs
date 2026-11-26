@@ -35,6 +35,10 @@ public static class AcoesAuditoria
 {
     public const string UsuarioAprovado = "USUARIO_APROVADO";
     public const string UsuarioRejeitado = "USUARIO_REJEITADO";
+    public const string CadastroReenviado = "CADASTRO_REENVIADO";
+    public const string UsuarioBloqueado = "USUARIO_BLOQUEADO";
+    public const string UsuarioDesativado = "USUARIO_DESATIVADO";
+    public const string UsuarioReativado = "USUARIO_REATIVADO";
     public const string AdministradorProvisionado = "ADMINISTRADOR_PROVISIONADO";
     public const string ParametroAlterado = "PARAMETRO_ALTERADO";
     public const string ReusoRefreshToken = "REUSO_REFRESH_TOKEN_DETECTADO";

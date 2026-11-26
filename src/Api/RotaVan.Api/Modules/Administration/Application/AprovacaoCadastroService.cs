@@ -12,11 +12,12 @@ namespace RotaVan.Api.Modules.Administration.Application;
 
 public sealed record FiltroCadastrosPendentes(TipoUsuario? TipoUsuario, int Pagina = 1, int TamanhoPagina = 20);
 
-public sealed record CadastroResumoDto(long Id, string NomeCompleto, string Email, string Cpf,
+public sealed record CadastroResumoDto(long Id, string NomeCompleto, string Email, string Cpf, string? Telefone,
     TipoUsuario TipoUsuario, StatusCadastro StatusCadastro, DateTime DataCadastro);
 
 public sealed record CadastroDetalheDto(
-    long Id, string NomeCompleto, string Email, string Cpf, TipoUsuario TipoUsuario, StatusCadastro StatusCadastro,
+    long Id, string NomeCompleto, string Email, string Cpf, string? Telefone, TipoUsuario TipoUsuario,
+    StatusCadastro StatusCadastro,
     DateTime DataCadastro, DateTime? DataAprovacao, long? AprovadoPorUsuarioId, DateTime? DataRejeicao,
     long? RejeitadoPorUsuarioId, string? MotivoReprovacao, string? CodigoMotorista);
 
@@ -24,12 +25,21 @@ public sealed record RejeitarCadastroRequest(string? Motivo);
 
 public sealed record DecisaoCadastroResponse(long Id, StatusCadastro StatusCadastro, string? CodigoMotorista);
 
+public sealed record AlterarSituacaoContaRequest(string? Motivo);
+
 public interface IAprovacaoCadastroService
 {
     Task<PaginaResultado<CadastroResumoDto>> ListarPendentesAsync(FiltroCadastrosPendentes filtro, CancellationToken ct);
     Task<CadastroDetalheDto> ObterAsync(long usuarioId, CancellationToken ct);
     Task<DecisaoCadastroResponse> AprovarAsync(long usuarioId, CancellationToken ct);
     Task<DecisaoCadastroResponse> RejeitarAsync(long usuarioId, RejeitarCadastroRequest request, CancellationToken ct);
+
+    /// <summary>Bloqueia ou desativa: revoga sessões e tokens de recuperação; vínculos são mantidos.</summary>
+    Task<DecisaoCadastroResponse> SuspenderAsync(long usuarioId, StatusCadastro novoStatus,
+        AlterarSituacaoContaRequest request, CancellationToken ct);
+
+    Task<DecisaoCadastroResponse> ReativarAsync(long usuarioId, AlterarSituacaoContaRequest request,
+        CancellationToken ct);
 }
 
 /// <summary>RF-02, RF-03, RF-04: decisão administrativa sobre cadastros de responsáveis e motoristas.</summary>
@@ -53,8 +63,8 @@ internal sealed class AprovacaoCadastroService(
         var itens = await query
             .OrderBy(u => u.DataCadastro).ThenBy(u => u.Id)
             .Skip(pagina.Skip).Take(pagina.TamanhoNormalizado)
-            .Select(u => new CadastroResumoDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.TipoUsuario, u.StatusCadastro,
-                u.DataCadastro))
+            .Select(u => new CadastroResumoDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.Telefone, u.TipoUsuario,
+                u.StatusCadastro, u.DataCadastro))
             .ToListAsync(ct);
 
         return new PaginaResultado<CadastroResumoDto>(itens, pagina.PaginaNormalizada, pagina.TamanhoNormalizado,
@@ -70,7 +80,8 @@ internal sealed class AprovacaoCadastroService(
                               join c in db.CodigosMotorista on m.Id equals c.MotoristaId
                               where m.UsuarioId == u.Id
                               select c.Codigo).FirstOrDefault()
-                select new CadastroDetalheDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.TipoUsuario, u.StatusCadastro,
+                select new CadastroDetalheDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.Telefone, u.TipoUsuario,
+                    u.StatusCadastro,
                     u.DataCadastro, u.DataAprovacao, u.AprovadoPorUsuarioId, u.DataRejeicao, u.RejeitadoPorUsuarioId,
                     u.MotivoReprovacao, codigo))
             .SingleOrDefaultAsync(ct);
@@ -135,11 +146,95 @@ internal sealed class AprovacaoCadastroService(
         return new DecisaoCadastroResponse(usuario.Id, usuario.StatusCadastro, null);
     }
 
+    public async Task<DecisaoCadastroResponse> SuspenderAsync(long usuarioId, StatusCadastro novoStatus,
+        AlterarSituacaoContaRequest request, CancellationToken ct)
+    {
+        var motivo = ValidarMotivo(request.Motivo);
+        var agora = relogio.AgoraUtc;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var usuario = await CarregarAsync(usuarioId, ct);
+        var anterior = new { usuario.StatusCadastro };
+        try
+        {
+            usuario.Suspender(novoStatus);
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new ConflitoException(ex.Message);
+        }
+        await SalvarComControleDeConcorrenciaAsync(ct);
+
+        // A conta sai imediatamente: sessões e códigos de recuperação deixam de valer.
+        await db.SessoesAutenticacao
+            .Where(s => s.UsuarioId == usuario.Id && s.RevogadoEm == null)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(x => x.RevogadoEm, agora)
+                .SetProperty(x => x.MotivoRevogacao, MotivosRevogacao.Administrativo), ct);
+        await db.TokensRecuperacaoSenha
+            .Where(t => t.UsuarioId == usuario.Id && t.DataUtilizacao == null && t.DataInvalidacao == null)
+            .ExecuteUpdateAsync(t => t.SetProperty(x => x.DataInvalidacao, agora), ct);
+
+        // TODO Fase 4/5: se for motorista, encerrar compartilhamento GPS e acompanhamentos ativos.
+        var acao = novoStatus == StatusCadastro.BLOQUEADO
+            ? AcoesAuditoria.UsuarioBloqueado
+            : AcoesAuditoria.UsuarioDesativado;
+        auditoria.Registrar(administrador.Id, acao, nameof(Usuario), usuario.Id.ToString(), anterior,
+            new { usuario.StatusCadastro }, motivo);
+        outbox.Adicionar(TiposEvento.ContaSuspensa,
+            new { UsuarioId = usuario.Id, usuario.TipoUsuario, usuario.StatusCadastro },
+            $"{TiposEvento.ContaSuspensa}:{usuario.Id}:{Guid.NewGuid():N}");
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new DecisaoCadastroResponse(usuario.Id, usuario.StatusCadastro, null);
+    }
+
+    public async Task<DecisaoCadastroResponse> ReativarAsync(long usuarioId, AlterarSituacaoContaRequest request,
+        CancellationToken ct)
+    {
+        var motivo = ValidarMotivo(request.Motivo);
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var usuario = await CarregarAsync(usuarioId, ct);
+        var anterior = new { usuario.StatusCadastro };
+        try
+        {
+            usuario.Reativar();
+        }
+        catch (InvalidOperationException ex)
+        {
+            throw new ConflitoException(ex.Message);
+        }
+        await SalvarComControleDeConcorrenciaAsync(ct);
+
+        auditoria.Registrar(administrador.Id, AcoesAuditoria.UsuarioReativado, nameof(Usuario), usuario.Id.ToString(),
+            anterior, new { usuario.StatusCadastro }, motivo);
+        outbox.Adicionar(TiposEvento.ContaReativada,
+            new { UsuarioId = usuario.Id, usuario.TipoUsuario, usuario.StatusCadastro },
+            $"{TiposEvento.ContaReativada}:{usuario.Id}:{Guid.NewGuid():N}");
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return new DecisaoCadastroResponse(usuario.Id, usuario.StatusCadastro, null);
+    }
+
+    private static string ValidarMotivo(string? motivo)
+    {
+        var limpo = motivo?.Trim() ?? "";
+        if (limpo.Length is < Usuario.MotivoMinimo or > Usuario.MotivoMaximo)
+            throw new ValidacaoException("motivo",
+                $"Motivo obrigatório, entre {Usuario.MotivoMinimo} e {Usuario.MotivoMaximo} caracteres.");
+        return limpo;
+    }
+
+    private async Task<Usuario> CarregarAsync(long usuarioId, CancellationToken ct) =>
+        await db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId && u.TipoUsuario != TipoUsuario.ADMINISTRADOR, ct)
+        ?? throw new NaoEncontradoException("Cadastro não encontrado.");
+
     private async Task<Usuario> CarregarPendenteAsync(long usuarioId, CancellationToken ct)
     {
-        var usuario = await db.Usuarios.SingleOrDefaultAsync(
-                          u => u.Id == usuarioId && u.TipoUsuario != TipoUsuario.ADMINISTRADOR, ct)
-                      ?? throw new NaoEncontradoException("Cadastro não encontrado.");
+        var usuario = await CarregarAsync(usuarioId, ct);
 
         if (usuario.StatusCadastro != StatusCadastro.PENDENTE)
             throw new ConflitoException($"Cadastro já decidido (status {usuario.StatusCadastro}).");

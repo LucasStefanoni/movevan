@@ -26,6 +26,24 @@ public class CpfTests
     public void Normaliza_removendo_pontuacao() => Assert.Equal("52998224725", Cpf.Normalizar(" 529.982.247-25 "));
 }
 
+public class CelularTests
+{
+    [Theory]
+    [InlineData("(11) 98765-4321", "11987654321")]
+    [InlineData("11987654321", "11987654321")]
+    [InlineData("+55 21 99999-0000", "21999990000")]
+    public void Normaliza_celular_valido(string entrada, string esperado) =>
+        Assert.Equal(esperado, Celular.Normalizar(entrada));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("1187654321")]   // fixo, 10 dígitos
+    [InlineData("11887654321")]  // não começa com 9
+    [InlineData("01987654321")]  // DDD inválido
+    [InlineData("abc")]
+    public void Rejeita_celular_invalido(string? entrada) => Assert.False(Celular.EhValido(entrada));
+}
+
 public class EmailTests
 {
     [Theory]
@@ -74,7 +92,77 @@ public class TokenSeguroTests
 public class UsuarioTests
 {
     private static Usuario NovoPendente() =>
-        new("Maria Silva", "maria@exemplo.com", "52998224725", "hash", TipoUsuario.RESPONSAVEL, DateTime.UtcNow);
+        new("Maria Silva", "maria@exemplo.com", "52998224725", "11987654321", "hash", TipoUsuario.RESPONSAVEL,
+            DateTime.UtcNow);
+
+    [Fact]
+    public void Telefone_e_obrigatorio_para_responsavel_e_motorista() =>
+        Assert.Throws<ArgumentException>(() =>
+            new Usuario("Maria", "m@exemplo.com", "52998224725", null, "hash", TipoUsuario.MOTORISTA, DateTime.UtcNow));
+
+    [Fact]
+    public void Reenvio_de_cadastro_rejeitado_volta_para_pendente_e_limpa_rejeicao()
+    {
+        var usuario = NovoPendente();
+        usuario.Rejeitar(3, "CPF não confere", DateTime.UtcNow);
+
+        usuario.ReenviarCadastro("Maria S. Silva", "11144477735", "21987654321");
+
+        Assert.Equal(StatusCadastro.PENDENTE, usuario.StatusCadastro);
+        Assert.Equal("11144477735", usuario.Cpf);
+        Assert.Null(usuario.MotivoReprovacao);
+        Assert.Null(usuario.RejeitadoPorUsuarioId);
+        Assert.Null(usuario.DataRejeicao);
+    }
+
+    [Fact]
+    public void Somente_cadastro_rejeitado_pode_ser_reenviado() =>
+        Assert.Throws<InvalidOperationException>(() => NovoPendente().ReenviarCadastro("Maria", "11144477735", "21987654321"));
+
+    [Theory]
+    [InlineData(StatusCadastro.BLOQUEADO)]
+    [InlineData(StatusCadastro.DESATIVADO)]
+    public void Conta_suspensa_nao_autentica_e_reativacao_volta_para_aprovado(StatusCadastro suspensao)
+    {
+        var usuario = NovoPendente();
+        usuario.Aprovar(1, DateTime.UtcNow);
+
+        usuario.Suspender(suspensao);
+        Assert.False(usuario.PodeAutenticar);
+
+        usuario.Reativar();
+        Assert.Equal(StatusCadastro.APROVADO, usuario.StatusCadastro);
+        Assert.True(usuario.PodeAutenticar);
+    }
+
+    [Fact]
+    public void Reativacao_devolve_pendente_ou_rejeitado_conforme_historico()
+    {
+        var pendente = NovoPendente();
+        pendente.Suspender(StatusCadastro.BLOQUEADO);
+        pendente.Reativar();
+        Assert.Equal(StatusCadastro.PENDENTE, pendente.StatusCadastro);
+
+        var rejeitado = NovoPendente();
+        rejeitado.Rejeitar(1, "motivo válido", DateTime.UtcNow);
+        rejeitado.Suspender(StatusCadastro.DESATIVADO);
+        rejeitado.Reativar();
+        Assert.Equal(StatusCadastro.REJEITADO, rejeitado.StatusCadastro);
+    }
+
+    [Fact]
+    public void Transicoes_invalidas_de_suspensao_sao_recusadas()
+    {
+        var usuario = NovoPendente();
+        Assert.Throws<InvalidOperationException>(() => usuario.Reativar());
+
+        usuario.Suspender(StatusCadastro.BLOQUEADO);
+        Assert.Throws<InvalidOperationException>(() => usuario.Suspender(StatusCadastro.BLOQUEADO));
+
+        usuario.Suspender(StatusCadastro.DESATIVADO);
+        Assert.Throws<InvalidOperationException>(() => usuario.Suspender(StatusCadastro.BLOQUEADO));
+        Assert.Throws<ArgumentException>(() => usuario.Suspender(StatusCadastro.APROVADO));
+    }
 
     [Fact]
     public void Novo_cadastro_nasce_pendente_com_email_normalizado()

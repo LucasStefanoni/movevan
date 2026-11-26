@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using RotaVan.Api.Modules.Administration.Application;
+using RotaVan.Api.Modules.Identity.Domain;
 using RotaVan.BuildingBlocks.Authentication;
 using RotaVan.BuildingBlocks.Common;
 
@@ -24,6 +25,18 @@ public sealed class AdminCadastrosController(IAprovacaoCadastroService servico) 
     [HttpPost("usuarios/{id:long}/rejeitar")]
     public Task<DecisaoCadastroResponse> Rejeitar(long id, RejeitarCadastroRequest request, CancellationToken ct) =>
         servico.RejeitarAsync(id, request, ct);
+
+    [HttpPost("usuarios/{id:long}/bloquear")]
+    public Task<DecisaoCadastroResponse> Bloquear(long id, AlterarSituacaoContaRequest request, CancellationToken ct) =>
+        servico.SuspenderAsync(id, StatusCadastro.BLOQUEADO, request, ct);
+
+    [HttpPost("usuarios/{id:long}/desativar")]
+    public Task<DecisaoCadastroResponse> Desativar(long id, AlterarSituacaoContaRequest request, CancellationToken ct) =>
+        servico.SuspenderAsync(id, StatusCadastro.DESATIVADO, request, ct);
+
+    [HttpPost("usuarios/{id:long}/reativar")]
+    public Task<DecisaoCadastroResponse> Reativar(long id, AlterarSituacaoContaRequest request, CancellationToken ct) =>
+        servico.ReativarAsync(id, request, ct);
 }
 
 [ApiController]

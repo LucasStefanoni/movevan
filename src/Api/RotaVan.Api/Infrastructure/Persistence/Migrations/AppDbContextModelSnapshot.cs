@@ -335,6 +335,9 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("varchar(20)");
 
+                    b.Property<string>("Telefone")
+                        .HasColumnType("varchar(11)");
+
                     b.Property<string>("TipoUsuario")
                         .IsRequired()
                         .HasColumnType("varchar(20)");
@@ -366,6 +369,8 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_Usuario_Rejeicao", "StatusCadastro <> 'REJEITADO' OR (DataRejeicao IS NOT NULL AND MotivoReprovacao IS NOT NULL)");
 
                             t.HasCheckConstraint("CK_Usuario_Status", "StatusCadastro IN ('PENDENTE','APROVADO','REJEITADO','BLOQUEADO','DESATIVADO')");
+
+                            t.HasCheckConstraint("CK_Usuario_Telefone", "(TipoUsuario = 'ADMINISTRADOR' AND Telefone IS NULL) OR (Telefone IS NOT NULL AND LEN(Telefone) = 11 AND Telefone NOT LIKE '%[^0-9]%')");
 
                             t.HasCheckConstraint("CK_Usuario_Tipo", "TipoUsuario IN ('RESPONSAVEL','MOTORISTA','ADMINISTRADOR')");
                         });

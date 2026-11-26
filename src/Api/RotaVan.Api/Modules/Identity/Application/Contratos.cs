@@ -7,6 +7,7 @@ public sealed record RegistrarRequest(
     string? NomeCompleto,
     string? Email,
     string? Cpf,
+    string? Telefone,
     string? Senha,
     IReadOnlyList<long>? DocumentosAceitos);
 
@@ -33,13 +34,18 @@ public sealed record PerfilDto(
     string NomeCompleto,
     string Email,
     string Cpf,
+    string? Telefone,
     TipoUsuario TipoUsuario,
     StatusCadastro StatusCadastro,
     string? MotivoReprovacao,
     DateTime DataCadastro,
     string? CodigoMotorista);
 
-public sealed record AtualizarPerfilRequest(string? NomeCompleto);
+/// <summary>Campos nulos não são alterados. E-mail e CPF não podem ser alterados por aqui.</summary>
+public sealed record AtualizarPerfilRequest(string? NomeCompleto, string? Telefone);
+
+/// <summary>Cadastro rejeitado corrige os dados e volta para análise.</summary>
+public sealed record ReenviarCadastroRequest(string? NomeCompleto, string? Cpf, string? Telefone);
 
 /// <summary>Contexto da requisição usado em registros de sessão e aceite.</summary>
 public sealed record ContextoCliente(string? Ip, string? Dispositivo);

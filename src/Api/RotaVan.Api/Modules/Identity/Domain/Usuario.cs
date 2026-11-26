@@ -24,12 +24,17 @@ public class Usuario
 
     private Usuario() { }
 
-    public Usuario(string nomeCompleto, string email, string cpf, string senhaHash, TipoUsuario tipo, DateTime agoraUtc)
+    public Usuario(string nomeCompleto, string email, string cpf, string? telefone, string senhaHash, TipoUsuario tipo,
+        DateTime agoraUtc)
     {
+        if (tipo != TipoUsuario.ADMINISTRADOR && string.IsNullOrWhiteSpace(telefone))
+            throw new ArgumentException("Telefone é obrigatório para responsável e motorista.", nameof(telefone));
+
         NomeCompleto = nomeCompleto.Trim();
         Email = email.Trim();
         EmailNormalizado = RotaVan.BuildingBlocks.Common.Email.Normalizar(email);
         Cpf = cpf;
+        Telefone = telefone;
         SenhaHash = senhaHash;
         TipoUsuario = tipo;
         StatusCadastro = StatusCadastro.PENDENTE;
@@ -41,6 +46,8 @@ public class Usuario
     public string Email { get; private set; } = null!;
     public string EmailNormalizado { get; private set; } = null!;
     public string Cpf { get; private set; } = null!;
+    /// <summary>Celular com DDD, só dígitos (11). Obrigatório para responsável e motorista.</summary>
+    public string? Telefone { get; private set; }
     public string SenhaHash { get; private set; } = null!;
     public TipoUsuario TipoUsuario { get; private set; }
     public StatusCadastro StatusCadastro { get; private set; }
@@ -60,7 +67,7 @@ public class Usuario
     public static Usuario ProvisionarAdministrador(
         string nomeCompleto, string email, string cpf, string senhaHash, DateTime agoraUtc)
     {
-        var admin = new Usuario(nomeCompleto, email, cpf, senhaHash, TipoUsuario.ADMINISTRADOR, agoraUtc)
+        var admin = new Usuario(nomeCompleto, email, cpf, telefone: null, senhaHash, TipoUsuario.ADMINISTRADOR, agoraUtc)
         {
             StatusCadastro = StatusCadastro.APROVADO,
             DataAprovacao = agoraUtc
@@ -95,6 +102,52 @@ public class Usuario
         RejeitadoPorUsuarioId = administradorId;
         MotivoReprovacao = motivoLimpo;
     }
+
+    /// <summary>
+    /// Cadastro rejeitado corrige os dados e volta para PENDENTE, na mesma conta.
+    /// A rejeição anterior fica preservada na auditoria.
+    /// </summary>
+    public void ReenviarCadastro(string nomeCompleto, string cpf, string telefone)
+    {
+        if (StatusCadastro != StatusCadastro.REJEITADO)
+            throw new InvalidOperationException("Somente cadastro rejeitado pode ser reenviado.");
+
+        NomeCompleto = nomeCompleto.Trim();
+        Cpf = cpf;
+        Telefone = telefone;
+        StatusCadastro = StatusCadastro.PENDENTE;
+        DataRejeicao = null;
+        RejeitadoPorUsuarioId = null;
+        MotivoReprovacao = null;
+    }
+
+    /// <summary>BLOQUEADO e DESATIVADO têm o mesmo efeito no MVP: a conta não autentica, vínculos são mantidos.</summary>
+    public void Suspender(StatusCadastro novoStatus)
+    {
+        if (novoStatus is not (StatusCadastro.BLOQUEADO or StatusCadastro.DESATIVADO))
+            throw new ArgumentException("Use BLOQUEADO ou DESATIVADO.", nameof(novoStatus));
+        if (TipoUsuario == TipoUsuario.ADMINISTRADOR)
+            throw new InvalidOperationException("Conta de administrador não pode ser suspensa por esta operação.");
+        if (StatusCadastro == novoStatus)
+            throw new InvalidOperationException($"A conta já está {novoStatus}.");
+        if (StatusCadastro == StatusCadastro.DESATIVADO)
+            throw new InvalidOperationException("Conta desativada deve ser reativada antes de ser bloqueada.");
+
+        StatusCadastro = novoStatus;
+    }
+
+    /// <summary>Volta à situação anterior à suspensão: aprovado, rejeitado ou pendente.</summary>
+    public void Reativar()
+    {
+        if (StatusCadastro is not (StatusCadastro.BLOQUEADO or StatusCadastro.DESATIVADO))
+            throw new InvalidOperationException("Somente conta bloqueada ou desativada pode ser reativada.");
+
+        StatusCadastro = DataAprovacao is not null ? StatusCadastro.APROVADO
+            : MotivoReprovacao is not null ? StatusCadastro.REJEITADO
+            : StatusCadastro.PENDENTE;
+    }
+
+    public void AtualizarTelefone(string telefone) => Telefone = telefone;
 
     public void AlterarSenha(string novoHash, DateTime agoraUtc)
     {

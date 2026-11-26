@@ -12,7 +12,7 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | Fase | Situação |
 |---|---|
 | 0 — Fundação | Estrutura, solution .NET, testes. CI, Docker, Angular e Flutter ainda não criados. |
-| 1 — Identidade | Backend pronto: cadastro, login, refresh rotativo, logout, recuperação de senha, aceite legal, aprovação/rejeição com código de motorista, parâmetros e auditoria. |
+| 1 — Identidade | Backend pronto: cadastro (com celular), login, refresh rotativo, logout, recuperação de senha, aceite legal, aprovação/rejeição com código de motorista, reenvio de cadastro rejeitado, bloqueio/desativação/reativação, parâmetros e auditoria. |
 | 2 a 8 | Não iniciadas. |
 
 ## Estrutura
@@ -89,7 +89,9 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 | POST | `/auth/password/forgot`, `/auth/password/reset` | público (rate limit) |
 | POST | `/auth/logout` | autenticado |
 | GET/PATCH | `/me` | autenticado (inclusive pendente) |
+| POST | `/me/reenviar-cadastro` | autenticado com cadastro REJEITADO |
 | GET | `/admin/cadastros-pendentes`, `/admin/usuarios/{id}` | ADMINISTRADOR |
 | POST | `/admin/usuarios/{id}/aprovar`, `/admin/usuarios/{id}/rejeitar` | ADMINISTRADOR |
+| POST | `/admin/usuarios/{id}/bloquear`, `/desativar`, `/reativar` | ADMINISTRADOR |
 | GET/PUT | `/admin/parametros` | ADMINISTRADOR |
 | GET | `/admin/auditoria` | ADMINISTRADOR |

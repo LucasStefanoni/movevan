@@ -44,6 +44,7 @@ public class AutenticacaoTests(ApiFactory api)
             nomeCompleto = "Invasor",
             email = $"x{Guid.NewGuid():N}@rotavan.test",
             cpf = GeradorCpf.Novo(),
+            telefone = "11987654321",
             senha = "Senha12345",
             documentosAceitos = await api.DocumentosVigentesAsync()
         }, ApiFactory.Json);
@@ -61,6 +62,7 @@ public class AutenticacaoTests(ApiFactory api)
             nomeCompleto = "Outra pessoa",
             email = conta.Email.ToUpperInvariant(),
             cpf = GeradorCpf.Novo(),
+            telefone = "11987654321",
             senha = "Senha12345",
             documentosAceitos = await api.DocumentosVigentesAsync()
         }, ApiFactory.Json);
@@ -77,6 +79,7 @@ public class AutenticacaoTests(ApiFactory api)
             nomeCompleto = "Sem aceite",
             email = $"x{Guid.NewGuid():N}@rotavan.test",
             cpf = GeradorCpf.Novo(),
+            telefone = "11987654321",
             senha = "Senha12345",
             documentosAceitos = Array.Empty<long>()
         }, ApiFactory.Json);

@@ -2,7 +2,19 @@
 
 Decisões tomadas durante a implementação que não estavam fechadas na especificação, ou que
 divergem do script SQL de referência. Itens marcados **[confirmar]** precisam de validação do
-dono do produto.
+dono do produto; **[aprovado]** já foram validados.
+
+## 2026-11-26 — Revisão com o dono do produto
+
+| Tema | Decisão | Onde |
+|---|---|---|
+| Veículo | Modelo, placa, ano e **cor** (sem "tipo"). **[aprovado]** | Fase 2 |
+| Telefone | Celular **obrigatório** para responsável e motorista (11 dígitos, DDD + 9). Administrador não tem telefone. **[aprovado]** | Implementado |
+| Senha | Mínimo 8 caracteres, com letras e números (mantida). **[aprovado]** | Implementado |
+| Repositórios | Sem camada de repositórios; serviços usam o EF Core direto. **[aprovado]** | Implementado |
+| Bloqueio/desativação | Os dois têm o mesmo efeito no MVP: revogam todas as sessões e códigos de recuperação, impedem login e **mantêm os vínculos**. Motivo obrigatório e auditoria. A reativação devolve a conta à situação anterior (aprovada, rejeitada ou pendente). Ao implementar as Fases 4/5: suspender motorista deve encerrar o compartilhamento GPS e os acompanhamentos ativos. **[aprovado]** | Implementado |
+| Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
+| MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
 ## 2026-11-26 — Fase 0 + Fase 1 (Identidade)
 
@@ -14,7 +26,7 @@ dono do produto.
 - Os serviços de `Application` usam o `AppDbContext` diretamente, sem camada de repositórios. O adendo
   (seção 20) sugere repositórios; o EF Core já atua como repositório/unidade de trabalho e a camada extra
   não traria isolamento real. Testes de arquitetura garantem que `Domain` não depende de EF/ASP.NET e que
-  controllers não acessam o banco. **[confirmar]**
+  controllers não acessam o banco. **[aprovado]**
 - Schema por migrations EF Core. Procedures e triggers entram como SQL dentro da migration
   (`Infrastructure/Persistence/Migrations/Sql`).
 
@@ -23,7 +35,7 @@ dono do produto.
 |---|---|---|---|
 | Status do usuário | PENDENTE, APROVADO, REJEITADO, BLOQUEADO, DESATIVADO | "BLOQUEADO/INATIVO" | Usar os 5 status do script. |
 | Código do motorista | Só em `CodigoMotoristaHistorico` | Coluna `Motorista.CodigoMotorista` | Seguir o script (fonte única, PK impede reuso). |
-| Veículo | Modelo, Placa, Ano | Modelo, Placa, Cor, Tipo | Fica para a Fase 2. **[confirmar]** (adendo 26.1) |
+| Veículo | Modelo, Placa, Ano | Modelo, Placa, Cor, Tipo | Modelo, placa, ano e cor — Fase 2. **[aprovado]** |
 | Decisão de cadastro | Só `AprovadoPorUsuarioId` | "registro de operador/data da decisão" | Adicionado `RejeitadoPorUsuarioId` (adendo 26.2 pede separar aprovação e rejeição). |
 
 ### Mudanças em `usp_GerarCodigoMotorista`
@@ -51,7 +63,7 @@ dono do produto.
   rotacionado (inclusive dois refreshes simultâneos com o mesmo token) revoga todas as sessões do usuário e
   gera auditoria `REUSO_REFRESH_TOKEN_DETECTADO`.
 - Senha: PBKDF2 (HMAC-SHA512, 100 mil iterações) do ASP.NET Core Identity.
-- Política de senha: 8 a 128 caracteres, com letras e números. **[confirmar]**
+- Política de senha: 8 a 128 caracteres, com letras e números. **[aprovado]**
 - Rate limit nos endpoints `/auth`: 10 requisições/minuto por IP (configurável em `RateLimiting`).
 
 ### Recuperação de senha
@@ -61,11 +73,11 @@ dono do produto.
   `src/Api/RotaVan.Api/App_Data/emails`; fora de Development nada é enviado e um erro é registrado em log.
 
 ### Cadastro e aceite legal
-- Campos do cadastro (adendo 26.1 ainda aberto): tipo, nome, e-mail, CPF, senha. Telefone não incluído. **[confirmar]**
+- Campos do cadastro: tipo, nome, e-mail, CPF, celular e senha. **[aprovado]**
 - O cadastro exige aceitar todos os documentos legais ativos (`GET /api/v1/legal/documentos-vigentes`).
   Em Development são publicados documentos de RASCUNHO; os textos reais dependem de revisão jurídica.
 - `AceiteDocumento.PassageiroId` será adicionado na Fase 2, junto com a tabela `Passageiro`.
-- `PATCH /me` altera só o nome; troca de e-mail/CPF precisa de fluxo de verificação ainda não definido.
+- `PATCH /me` altera nome e celular; troca de e-mail/CPF precisa de fluxo de verificação ainda não definido.
 
 ### Administração
 - Administrador inicial: comando `provisionar-admin` (variáveis `ROTAVAN_ADMIN_*`; senha pode ser digitada no
@@ -75,5 +87,5 @@ dono do produto.
   permissões ao usuário de banco da aplicação.
 - Outbox: eventos `CadastroAprovado`/`CadastroRejeitado` gravados na mesma transação. O processador em
   segundo plano (FCM/SignalR, retry, idempotência) é da Fase 6.
-- Bloqueio, desativação e reativação de contas ainda não implementados: regras pendentes (spec seção 17). **[confirmar]**
-- MFA de administrador (recomendado na seção 9) ainda não implementado.
+- Bloqueio, desativação e reativação: ver a revisão de 2026-11-26 no topo deste arquivo.
+- MFA de administrador: fora do MVP (revisão de 2026-11-26).

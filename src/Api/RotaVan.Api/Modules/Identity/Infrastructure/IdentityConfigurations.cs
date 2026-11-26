@@ -16,6 +16,9 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
             t.HasCheckConstraint("CK_Usuario_CPF", "LEN(CPF) = 11 AND CPF NOT LIKE '%[^0-9]%'");
             t.HasCheckConstraint("CK_Usuario_Aprovacao",
                 "StatusCadastro <> 'APROVADO' OR DataAprovacao IS NOT NULL");
+            t.HasCheckConstraint("CK_Usuario_Telefone",
+                "(TipoUsuario = 'ADMINISTRADOR' AND Telefone IS NULL) OR " +
+                "(Telefone IS NOT NULL AND LEN(Telefone) = 11 AND Telefone NOT LIKE '%[^0-9]%')");
             t.HasCheckConstraint("CK_Usuario_Rejeicao",
                 "StatusCadastro <> 'REJEITADO' OR (DataRejeicao IS NOT NULL AND MotivoReprovacao IS NOT NULL)");
         });
@@ -25,6 +28,7 @@ internal sealed class UsuarioConfiguration : IEntityTypeConfiguration<Usuario>
         b.Property(u => u.Email).HasMaxLength(254).IsRequired();
         b.Property(u => u.EmailNormalizado).HasMaxLength(254).IsRequired();
         b.Property(u => u.Cpf).HasColumnName("CPF").HasColumnType("char(11)").IsRequired();
+        b.Property(u => u.Telefone).HasColumnType("varchar(11)");
         b.Property(u => u.SenhaHash).HasMaxLength(500).IsRequired();
         b.Property(u => u.TipoUsuario).HasConversion<string>().HasColumnType("varchar(20)");
         b.Property(u => u.StatusCadastro).HasConversion<string>().HasColumnType("varchar(20)");

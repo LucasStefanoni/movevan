@@ -11,9 +11,10 @@ public interface IPerfilService
 {
     Task<PerfilDto> ObterAsync(long usuarioId, CancellationToken ct);
     Task<PerfilDto> AtualizarAsync(long usuarioId, AtualizarPerfilRequest request, CancellationToken ct);
+    Task<PerfilDto> ReenviarCadastroAsync(long usuarioId, ReenviarCadastroRequest request, CancellationToken ct);
 }
 
-internal sealed class PerfilService(AppDbContext db) : IPerfilService
+internal sealed class PerfilService(AppDbContext db, IAuditoria auditoria) : IPerfilService
 {
     public async Task<PerfilDto> ObterAsync(long usuarioId, CancellationToken ct)
     {
@@ -24,24 +25,73 @@ internal sealed class PerfilService(AppDbContext db) : IPerfilService
                               join c in db.CodigosMotorista on m.Id equals c.MotoristaId
                               where m.UsuarioId == u.Id
                               select c.Codigo).FirstOrDefault()
-                select new PerfilDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.TipoUsuario, u.StatusCadastro,
-                    u.MotivoReprovacao, u.DataCadastro, codigo))
+                select new PerfilDto(u.Id, u.NomeCompleto, u.Email, u.Cpf, u.Telefone, u.TipoUsuario,
+                    u.StatusCadastro, u.MotivoReprovacao, u.DataCadastro, codigo))
             .SingleOrDefaultAsync(ct);
 
         return perfil ?? throw new NaoEncontradoException();
     }
 
-    /// <summary>No MVP só o nome é editável; e-mail e CPF exigem fluxo de verificação ainda não definido.</summary>
+    /// <summary>Nome e celular são editáveis; e-mail e CPF exigem fluxo de verificação ainda não definido.</summary>
     public async Task<PerfilDto> AtualizarAsync(long usuarioId, AtualizarPerfilRequest request, CancellationToken ct)
     {
-        var nome = request.NomeCompleto?.Trim() ?? "";
-        if (nome.Length is < 3 or > 150)
-            throw new ValidacaoException("nomeCompleto", "Nome deve ter entre 3 e 150 caracteres.");
+        var erros = new Dictionary<string, string[]>();
+        var nome = request.NomeCompleto?.Trim();
+        if (nome is not null && nome.Length is < 3 or > 150)
+            erros["nomeCompleto"] = ["Nome deve ter entre 3 e 150 caracteres."];
+        if (request.Telefone is not null && !Celular.EhValido(request.Telefone))
+            erros["telefone"] = ["Celular inválido. Informe DDD e número com 9 dígitos."];
+        if (nome is null && request.Telefone is null) erros["perfil"] = ["Informe ao menos um campo."];
+        if (erros.Count > 0) throw new ValidacaoException(erros);
 
         var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId, ct)
                       ?? throw new NaoEncontradoException();
-        usuario.AtualizarNome(nome);
+        if (request.Telefone is not null && usuario.TipoUsuario == TipoUsuario.ADMINISTRADOR)
+            throw new ValidacaoException("telefone", "Administrador não possui telefone cadastrado.");
+
+        if (nome is not null) usuario.AtualizarNome(nome);
+        if (request.Telefone is not null) usuario.AtualizarTelefone(Celular.Normalizar(request.Telefone)!);
         await db.SaveChangesAsync(ct);
+        return await ObterAsync(usuarioId, ct);
+    }
+
+    /// <summary>Cadastro REJEITADO corrige nome, CPF e celular e volta para PENDENTE.</summary>
+    public async Task<PerfilDto> ReenviarCadastroAsync(long usuarioId, ReenviarCadastroRequest request,
+        CancellationToken ct)
+    {
+        var erros = new Dictionary<string, string[]>();
+        var nome = request.NomeCompleto?.Trim() ?? "";
+        if (nome.Length is < 3 or > 150) erros["nomeCompleto"] = ["Nome deve ter entre 3 e 150 caracteres."];
+        if (!Cpf.EhValido(request.Cpf)) erros["cpf"] = ["CPF inválido."];
+        if (!Celular.EhValido(request.Telefone))
+            erros["telefone"] = ["Celular inválido. Informe DDD e número com 9 dígitos."];
+        if (erros.Count > 0) throw new ValidacaoException(erros);
+
+        var usuario = await db.Usuarios.SingleOrDefaultAsync(u => u.Id == usuarioId, ct)
+                      ?? throw new NaoEncontradoException();
+        if (usuario.StatusCadastro != StatusCadastro.REJEITADO)
+            throw new ConflitoException("Somente cadastro rejeitado pode ser reenviado.");
+
+        var cpf = Cpf.Normalizar(request.Cpf)!;
+        if (await db.Usuarios.AnyAsync(u => u.Cpf == cpf && u.Id != usuarioId, ct))
+            throw new ConflitoException("Já existe cadastro com este CPF.");
+
+        var anterior = new
+        {
+            usuario.StatusCadastro, usuario.NomeCompleto, usuario.Cpf, usuario.Telefone, usuario.MotivoReprovacao
+        };
+        usuario.ReenviarCadastro(nome, cpf, Celular.Normalizar(request.Telefone)!);
+        auditoria.Registrar(usuario.Id, AcoesAuditoria.CadastroReenviado, nameof(Usuario), usuario.Id.ToString(),
+            anterior, new { usuario.StatusCadastro, usuario.NomeCompleto, usuario.Cpf, usuario.Telefone });
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflitoException("O cadastro foi alterado por outra operação. Tente novamente.");
+        }
         return await ObterAsync(usuarioId, ct);
     }
 }

@@ -31,4 +31,6 @@ public static class TiposEvento
 {
     public const string CadastroAprovado = "CadastroAprovado";
     public const string CadastroRejeitado = "CadastroRejeitado";
+    public const string ContaSuspensa = "ContaSuspensa";
+    public const string ContaReativada = "ContaReativada";
 }

@@ -29,6 +29,22 @@ public static class Cpf
     }
 }
 
+/// <summary>Celular brasileiro: DDD (11–99) + 9 + 8 dígitos. Aceita máscara e prefixo +55.</summary>
+public static class Celular
+{
+    public static string? Normalizar(string? valor)
+    {
+        if (string.IsNullOrWhiteSpace(valor)) return null;
+        var digitos = new string(valor.Where(char.IsAsciiDigit).ToArray());
+        if (digitos.Length == 13 && digitos.StartsWith("55")) digitos = digitos[2..];
+        if (digitos.Length != 11) return null;
+        if (digitos[0] == '0' || digitos[1] == '0' || digitos[2] != '9') return null;
+        return digitos;
+    }
+
+    public static bool EhValido(string? valor) => Normalizar(valor) is not null;
+}
+
 public static class Email
 {
     public static string Normalizar(string email) => email.Trim().ToUpperInvariant();

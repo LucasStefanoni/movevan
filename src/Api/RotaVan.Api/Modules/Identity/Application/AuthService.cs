@@ -46,6 +46,7 @@ internal sealed class AuthService(
         if (nome.Length is < 3 or > 150) erros["nomeCompleto"] = ["Nome deve ter entre 3 e 150 caracteres."];
         if (!Email.EhValido(request.Email)) erros["email"] = ["E-mail inválido."];
         if (!Cpf.EhValido(request.Cpf)) erros["cpf"] = ["CPF inválido."];
+        if (!Celular.EhValido(request.Telefone)) erros["telefone"] = ["Celular inválido. Informe DDD e número com 9 dígitos."];
         if (PoliticaSenha.Validar(request.Senha) is { } erroSenha) erros["senha"] = [erroSenha];
         if (erros.Count > 0) throw new ValidacaoException(erros);
 
@@ -55,8 +56,8 @@ internal sealed class AuthService(
             throw new ConflitoException("Já existe cadastro com este e-mail ou CPF.");
 
         var agora = relogio.AgoraUtc;
-        var usuario = new Usuario(nome, request.Email!, cpf, hasher.Gerar(request.Senha!), request.TipoUsuario!.Value,
-            agora);
+        var usuario = new Usuario(nome, request.Email!, cpf, Celular.Normalizar(request.Telefone),
+            hasher.Gerar(request.Senha!), request.TipoUsuario!.Value, agora);
 
         await using var tx = await db.Database.BeginTransactionAsync(ct);
         try

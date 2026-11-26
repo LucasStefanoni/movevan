@@ -65,4 +65,9 @@ public sealed class MeController(IPerfilService perfil, IUsuarioAtual usuario) :
     [HttpPatch]
     public Task<PerfilDto> Atualizar(AtualizarPerfilRequest request, CancellationToken ct) =>
         perfil.AtualizarAsync(usuario.Id, request, ct);
+
+    /// <summary>Cadastro rejeitado corrige os dados e volta para análise (status PENDENTE).</summary>
+    [HttpPost("reenviar-cadastro")]
+    public Task<PerfilDto> ReenviarCadastro(ReenviarCadastroRequest request, CancellationToken ct) =>
+        perfil.ReenviarCadastroAsync(usuario.Id, request, ct);
 }

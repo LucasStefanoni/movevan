@@ -109,6 +109,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             nomeCompleto = $"Teste {tipo}",
             email,
             cpf = GeradorCpf.Novo(),
+            telefone = "(11) 98765-4321",
             senha,
             documentosAceitos = await DocumentosVigentesAsync()
         }, Json);
