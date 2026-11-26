@@ -46,6 +46,8 @@ public class AceiteDocumento
     public long Id { get; private set; }
     public long UsuarioId { get; private set; }
     public long DocumentoLegalId { get; private set; }
+    /// <summary>Passageiro relacionado ao aceite, quando aplicável (spec seção 10). Fluxo depende da revisão jurídica.</summary>
+    public long? PassageiroId { get; private set; }
     public DateTime DataHoraAceite { get; private set; }
     public string? IpOrigem { get; private set; }
     public bool ConsentimentoExplicito { get; private set; }

@@ -128,6 +128,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task<HttpClient> ClienteAdminAsync() =>
         ClienteAutenticado((await LoginAsync(AdminEmail, AdminSenha)).AccessToken);
 
+    /// <summary>Cria a conta, aprova pelo administrador e devolve um cliente autenticado.</summary>
+    public async Task<HttpClient> ClienteAprovadoAsync(TipoUsuario tipo)
+    {
+        var conta = await RegistrarAsync(tipo);
+        var admin = await ClienteAdminAsync();
+        await Garantir(await admin.PostAsync($"/api/v1/admin/usuarios/{conta.Id}/aprovar", null),
+            System.Net.HttpStatusCode.OK);
+        return ClienteAutenticado((await LoginAsync(conta.Email, conta.Senha)).AccessToken);
+    }
+
     public static async Task Garantir(HttpResponseMessage resposta, System.Net.HttpStatusCode esperado)
     {
         if (resposta.StatusCode != esperado)

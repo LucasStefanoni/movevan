@@ -16,6 +16,38 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Fase 2 (Cadastros)
+
+### Passageiros
+- Acesso só pelo responsável **aprovado** dono do registro. Passageiro de outro responsável retorna **404**
+  (não revela que existe). O filtro por responsável está centralizado em `PassageirosDoResponsavel`.
+- Data de nascimento obrigatória; o passageiro deve ser **menor de 18 anos** na data do cadastro/alteração
+  (spec: "passageiros menores"), calculado no fuso America/Sao_Paulo. **[confirmar]** — alunos que completam 18
+  durante o ano letivo continuam cadastrados, mas não podem ter os dados editados.
+- Desativar tira o passageiro da listagem padrão (`?incluirInativos=true` mostra todos). Passageiro inativo
+  não pode ser editado nem ter endereço alterado até ser reativado (409).
+- Efeito da desativação sobre vínculos e acompanhamentos: a definir na Fase 3 (TODO no `PassageiroService`).
+- Não há auditoria para alterações do próprio responsável; a seção 21 do adendo exige auditoria para operações
+  administrativas e críticas, e estas não estão na lista.
+
+### Endereço e ponto de embarque
+- Um endereço por passageiro: `POST` cria (409 se já existe), `PUT` altera (404 se não existe). Também pode
+  vir junto no `POST /passageiros`.
+- **Latitude/longitude obrigatórias** (o marcador do mapa); (0,0) é recusado como "não definido".
+  Coordenadas arredondadas para 7 casas (`decimal(10,7)`).
+- CEP com 8 dígitos, UF entre as 27 siglas, país só `BR` no MVP (CPF/CEP/UF são brasileiros). **[confirmar]**
+- Geocodificação e busca de endereço ficam no app Flutter (Google Maps); a API só valida e grava.
+- Alterar o endereço não afeta sessões de acompanhamento já abertas (RN-17, snapshot na Fase 5).
+
+### Veículo
+- Modelo, placa, ano e cor (decisão aprovada). Só motorista **aprovado** cadastra/edita (critério de aceite 18).
+- `PUT /motorista/veiculo` cria (201) ou atualiza (200). Placa normalizada (ABC1234 ou Mercosul ABC1D23),
+  única entre motoristas (409). Ano entre 1980 e o ano seguinte ao atual.
+
+### Legal
+- `AceiteDocumento.PassageiroId` (nullable) criado. Nenhum fluxo o preenche ainda: depende da revisão jurídica
+  sobre consentimento para dados de crianças (adendo 26.3).
+
 ## 2026-11-26 — Fase 0 + Fase 1 (Identidade)
 
 ### Stack e organização

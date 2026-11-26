@@ -44,6 +44,97 @@ public class CelularTests
     public void Rejeita_celular_invalido(string? entrada) => Assert.False(Celular.EhValido(entrada));
 }
 
+public class PlacaCepUfTests
+{
+    [Theory]
+    [InlineData("abc-1234", "ABC1234")]
+    [InlineData("ABC1D23", "ABC1D23")]
+    [InlineData(" bra 2e19 ", "BRA2E19")]
+    public void Normaliza_placas_validas(string entrada, string esperado) =>
+        Assert.Equal(esperado, Placa.Normalizar(entrada));
+
+    [Theory]
+    [InlineData("AB12345")]
+    [InlineData("ABCD123")]
+    [InlineData("ABC12D3")]
+    [InlineData("ABC123")]
+    [InlineData(null)]
+    public void Rejeita_placas_invalidas(string? entrada) => Assert.Null(Placa.Normalizar(entrada));
+
+    [Theory]
+    [InlineData("01310-100", "01310100")]
+    [InlineData("01.310-100", "01310100")]
+    [InlineData("0131010", null)]
+    [InlineData("00000-000", null)]
+    public void Normaliza_cep(string entrada, string? esperado) => Assert.Equal(esperado, Cep.Normalizar(entrada));
+
+    [Theory]
+    [InlineData(" sp ", "SP")]
+    [InlineData("DF", "DF")]
+    [InlineData("XX", null)]
+    public void Normaliza_uf(string entrada, string? esperado) =>
+        Assert.Equal(esperado, UnidadeFederativa.Normalizar(entrada));
+}
+
+public class ValidacoesPassageiroTests
+{
+    private static readonly DateTime Agora = new(2026, 11, 26, 15, 0, 0, DateTimeKind.Utc);
+
+    [Fact]
+    public void Idade_usa_o_dia_de_hoje_em_sao_paulo()
+    {
+        // 01:00 UTC de 27/11 ainda é 26/11 em São Paulo (UTC-3).
+        var madrugadaUtc = new DateTime(2026, 11, 27, 1, 0, 0, DateTimeKind.Utc);
+        Assert.Equal(new DateOnly(2026, 11, 26), RotaVan.Api.Modules.SchoolTransport.Application
+            .ValidacoesSchoolTransport.HojeEmSaoPaulo(madrugadaUtc));
+    }
+
+    [Theory]
+    [InlineData("2008-11-27", true)]  // 17 anos, faz 18 amanhã
+    [InlineData("2008-11-26", false)] // faz 18 hoje
+    [InlineData("2026-11-26", true)]  // nasceu hoje
+    [InlineData("2026-11-27", false)] // futura
+    public void Passageiro_deve_ser_menor_de_18(string nascimento, bool valido)
+    {
+        var erros = new Dictionary<string, string[]>();
+        RotaVan.Api.Modules.SchoolTransport.Application.ValidacoesSchoolTransport
+            .ValidarPassageiro("Ana Souza", DateOnly.Parse(nascimento), Agora, erros);
+        Assert.Equal(valido, erros.Count == 0);
+    }
+
+    [Fact]
+    public void Endereco_valido_e_normalizado_com_coordenadas_em_7_casas()
+    {
+        var erros = new Dictionary<string, string[]>();
+        var dados = RotaVan.Api.Modules.SchoolTransport.Application.ValidacoesSchoolTransport.ValidarEndereco(
+            new RotaVan.Api.Modules.SchoolTransport.Application.EnderecoRequest("01310-100", " Av. Paulista ", "1000",
+                "", "Bela Vista", "São Paulo", "sp", null, null, null, null, null, -23.561350012m, -46.656340049m),
+            erros);
+
+        Assert.Empty(erros);
+        Assert.Equal("01310100", dados!.Cep);
+        Assert.Equal("Av. Paulista", dados.Logradouro);
+        Assert.Null(dados.Complemento);
+        Assert.Equal("BR", dados.Pais);
+        Assert.Equal(-23.5613500m, dados.Latitude);
+        Assert.Equal(-46.6563400m, dados.Longitude);
+    }
+
+    [Fact]
+    public void Veiculo_aceita_ano_seguinte_mas_nao_dois_anos_a_frente()
+    {
+        var ok = new Dictionary<string, string[]>();
+        RotaVan.Api.Modules.SchoolTransport.Application.ValidacoesSchoolTransport.ValidarVeiculo(
+            new("Van", "ABC1D23", 2027, "Branca"), Agora, ok);
+        var erro = new Dictionary<string, string[]>();
+        RotaVan.Api.Modules.SchoolTransport.Application.ValidacoesSchoolTransport.ValidarVeiculo(
+            new("Van", "ABC1D23", 2028, "Branca"), Agora, erro);
+
+        Assert.Empty(ok);
+        Assert.True(erro.ContainsKey("ano"));
+    }
+}
+
 public class EmailTests
 {
     [Theory]

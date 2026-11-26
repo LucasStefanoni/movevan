@@ -64,6 +64,10 @@ public static class ServiceCollectionExtensions
 
         // SchoolTransport, Legal, Notifications
         services.AddScoped<IGeradorCodigoMotorista, GeradorCodigoMotorista>();
+        services.AddScoped<PassageirosDoResponsavel>();
+        services.AddScoped<IPassageiroService, PassageiroService>();
+        services.AddScoped<IEnderecoService, EnderecoService>();
+        services.AddScoped<IVeiculoService, VeiculoService>();
         services.AddScoped<ILegalService, LegalService>();
         services.AddScoped<IOutbox, OutboxService>();
 

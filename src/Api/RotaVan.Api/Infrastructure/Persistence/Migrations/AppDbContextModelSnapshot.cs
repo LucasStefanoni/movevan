@@ -396,6 +396,9 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                     b.Property<string>("IpOrigem")
                         .HasColumnType("varchar(45)");
 
+                    b.Property<long?>("PassageiroId")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime?>("RevogadoEm")
                         .HasColumnType("datetime2(0)");
 
@@ -406,6 +409,8 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .HasName("PK_AceiteDocumento");
 
                     b.HasIndex("DocumentoLegalId");
+
+                    b.HasIndex("PassageiroId");
 
                     b.HasIndex("UsuarioId", "DocumentoLegalId")
                         .HasDatabaseName("IX_AceiteDocumento_Usuario");
@@ -528,6 +533,100 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Endereco", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("Bairro")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Bloco")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Cep")
+                        .IsRequired()
+                        .HasColumnType("char(8)")
+                        .HasColumnName("CEP");
+
+                    b.Property<string>("Cidade")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Complemento")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Condominio")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("DataAtualizacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("char(2)");
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<string>("Logradouro")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<string>("Numero")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Pais")
+                        .IsRequired()
+                        .HasColumnType("char(2)");
+
+                    b.Property<long>("PassageiroId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Referencia")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<string>("Unidade")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_Endereco");
+
+                    b.HasIndex("PassageiroId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Endereco_Passageiro");
+
+                    b.ToTable("Endereco", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Endereco_CEP", "LEN(CEP) = 8 AND CEP NOT LIKE '%[^0-9]%'");
+
+                            t.HasCheckConstraint("CK_Endereco_Coordenada_Definida", "NOT (Latitude = 0 AND Longitude = 0)");
+
+                            t.HasCheckConstraint("CK_Endereco_Latitude", "Latitude BETWEEN -90 AND 90");
+
+                            t.HasCheckConstraint("CK_Endereco_Longitude", "Longitude BETWEEN -180 AND 180");
+                        });
+                });
+
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Motorista", b =>
                 {
                     b.Property<long>("Id")
@@ -550,6 +649,100 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .HasDatabaseName("UQ_Motorista_Usuario");
 
                     b.ToTable("Motorista", "dbo");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<bool>("Ativo")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateOnly>("DataNascimento")
+                        .HasColumnType("date");
+
+                    b.Property<string>("NomeCompleto")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)");
+
+                    b.Property<long>("ResponsavelUsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_Passageiro");
+
+                    b.HasIndex("ResponsavelUsuarioId", "Ativo")
+                        .HasDatabaseName("IX_Passageiro_Responsavel");
+
+                    b.ToTable("Passageiro", "dbo");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Veiculo", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<short>("Ano")
+                        .HasColumnType("smallint");
+
+                    b.Property<string>("Cor")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Modelo")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<long>("MotoristaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Placa")
+                        .IsRequired()
+                        .HasColumnType("varchar(7)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_Veiculo");
+
+                    b.HasIndex("MotoristaId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_Veiculo_Motorista");
+
+                    b.HasIndex("Placa")
+                        .IsUnique()
+                        .HasDatabaseName("UX_Veiculo_Placa");
+
+                    b.ToTable("Veiculo", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Veiculo_Ano", "Ano BETWEEN 1980 AND 2100");
+
+                            t.HasCheckConstraint("CK_Veiculo_Placa", "LEN(Placa) = 7 AND Placa LIKE '[A-Z][A-Z][A-Z][0-9][A-Z0-9][0-9][0-9]'");
+                        });
                 });
 
             modelBuilder.Entity("RotaVan.Api.Modules.Administration.Domain.Auditoria", b =>
@@ -620,6 +813,12 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasConstraintName("FK_AceiteDocumento_DocumentoLegal");
 
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", null)
+                        .WithMany()
+                        .HasForeignKey("PassageiroId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_AceiteDocumento_Passageiro");
+
                     b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
                         .WithMany()
                         .HasForeignKey("UsuarioId")
@@ -638,6 +837,16 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .HasConstraintName("FK_CodigoMotorista_Motorista");
                 });
 
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Endereco", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", null)
+                        .WithOne("Endereco")
+                        .HasForeignKey("RotaVan.Api.Modules.SchoolTransport.Domain.Endereco", "PassageiroId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Endereco_Passageiro");
+                });
+
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Motorista", b =>
                 {
                     b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
@@ -646,6 +855,31 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_Motorista_Usuario");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("ResponsavelUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Passageiro_Responsavel");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Veiculo", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.Motorista", null)
+                        .WithOne()
+                        .HasForeignKey("RotaVan.Api.Modules.SchoolTransport.Domain.Veiculo", "MotoristaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Veiculo_Motorista");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", b =>
+                {
+                    b.Navigation("Endereco");
                 });
 #pragma warning restore 612, 618
         }

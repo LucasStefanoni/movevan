@@ -34,6 +34,8 @@ internal sealed class AceiteDocumentoConfiguration : IEntityTypeConfiguration<Ac
             .HasConstraintName("FK_AceiteDocumento_Usuario").OnDelete(DeleteBehavior.NoAction);
         b.HasOne<DocumentoLegal>().WithMany().HasForeignKey(a => a.DocumentoLegalId)
             .HasConstraintName("FK_AceiteDocumento_DocumentoLegal").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro>().WithMany().HasForeignKey(a => a.PassageiroId)
+            .HasConstraintName("FK_AceiteDocumento_Passageiro").OnDelete(DeleteBehavior.NoAction);
 
         b.HasIndex(a => new { a.UsuarioId, a.DocumentoLegalId }).HasDatabaseName("IX_AceiteDocumento_Usuario");
     }

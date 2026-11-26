@@ -19,6 +19,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<TokenRecuperacaoSenha> TokensRecuperacaoSenha => Set<TokenRecuperacaoSenha>();
     public DbSet<Motorista> Motoristas => Set<Motorista>();
     public DbSet<CodigoMotoristaHistorico> CodigosMotorista => Set<CodigoMotoristaHistorico>();
+    public DbSet<Passageiro> Passageiros => Set<Passageiro>();
+    public DbSet<Endereco> Enderecos => Set<Endereco>();
+    public DbSet<Veiculo> Veiculos => Set<Veiculo>();
     public DbSet<Auditoria> Auditorias => Set<Auditoria>();
     public DbSet<ParametroSistema> Parametros => Set<ParametroSistema>();
     public DbSet<DocumentoLegal> DocumentosLegais => Set<DocumentoLegal>();

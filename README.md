@@ -13,7 +13,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 |---|---|
 | 0 — Fundação | Estrutura, solution .NET, testes. CI, Docker, Angular e Flutter ainda não criados. |
 | 1 — Identidade | Backend pronto: cadastro (com celular), login, refresh rotativo, logout, recuperação de senha, aceite legal, aprovação/rejeição com código de motorista, reenvio de cadastro rejeitado, bloqueio/desativação/reativação, parâmetros e auditoria. |
-| 2 a 8 | Não iniciadas. |
+| 2 — Cadastros | Backend pronto: passageiros, endereço com ponto de embarque, veículo do motorista. A tela de mapa fica no app Flutter. |
+| 3 a 8 | Não iniciadas. |
 
 ## Estrutura
 
@@ -95,3 +96,13 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 | POST | `/admin/usuarios/{id}/bloquear`, `/desativar`, `/reativar` | ADMINISTRADOR |
 | GET/PUT | `/admin/parametros` | ADMINISTRADOR |
 | GET | `/admin/auditoria` | ADMINISTRADOR |
+
+## Endpoints da Fase 2 (`/api/v1`)
+
+| Método | Rota | Acesso |
+|---|---|---|
+| GET/POST | `/passageiros` (`?incluirInativos=true`) | RESPONSAVEL aprovado |
+| GET/PUT | `/passageiros/{id}` | RESPONSAVEL aprovado, dono |
+| PATCH | `/passageiros/{id}/ativar`, `/passageiros/{id}/desativar` | RESPONSAVEL aprovado, dono |
+| GET/POST/PUT | `/passageiros/{id}/endereco` | RESPONSAVEL aprovado, dono |
+| GET/PUT | `/motorista/veiculo` | MOTORISTA aprovado |
