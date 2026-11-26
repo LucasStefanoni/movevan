@@ -195,7 +195,7 @@ public class AdministracaoTests(ApiFactory api)
         var admin = await api.ClienteAdminAsync();
 
         var parametros = await admin.GetFromJsonAsync<List<ParametroDto>>("/api/v1/admin/parametros", ApiFactory.Json);
-        Assert.Equal(9, parametros!.Count);
+        Assert.Equal(12, parametros!.Count);
 
         await ApiFactory.Garantir(await admin.PutAsJsonAsync("/api/v1/admin/parametros",
             new[] { new { chave = "MAX_PASSAGEIROS_POR_MOTORISTA", valor = "0" } }), HttpStatusCode.BadRequest);

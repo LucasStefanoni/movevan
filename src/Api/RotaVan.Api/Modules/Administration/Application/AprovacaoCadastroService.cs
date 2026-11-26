@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using RotaVan.Api.Infrastructure.Persistence;
 using RotaVan.Api.Modules.Administration.Domain;
 using RotaVan.Api.Modules.Identity.Domain;
+using RotaVan.Api.Modules.Location.Application;
 using RotaVan.Api.Modules.Notifications.Application;
 using RotaVan.Api.Modules.Notifications.Domain;
 using RotaVan.Api.Modules.SchoolTransport.Application;
@@ -49,6 +50,8 @@ internal sealed class AprovacaoCadastroService(
     IGeradorCodigoMotorista geradorCodigo,
     IAuditoria auditoria,
     IOutbox outbox,
+    IEncerramentoCompartilhamento encerramentoGps,
+    IPublicadorRastreamento publicador,
     IRelogio relogio) : IAprovacaoCadastroService
 {
     public async Task<PaginaResultado<CadastroResumoDto>> ListarPendentesAsync(FiltroCadastrosPendentes filtro,
@@ -175,7 +178,10 @@ internal sealed class AprovacaoCadastroService(
             .Where(t => t.UsuarioId == usuario.Id && t.DataUtilizacao == null && t.DataInvalidacao == null)
             .ExecuteUpdateAsync(t => t.SetProperty(x => x.DataInvalidacao, agora), ct);
 
-        // TODO Fase 4/5: se for motorista, encerrar compartilhamento GPS e acompanhamentos ativos.
+        // Motorista suspenso para de compartilhar GPS imediatamente (vínculos são mantidos).
+        // TODO Fase 5: encerrar também os acompanhamentos ativos, se a regra da Fase 5 exigir.
+        var gpsEncerrado = usuario.TipoUsuario == TipoUsuario.MOTORISTA &&
+                           await encerramentoGps.EncerrarPorSuspensaoAsync(usuario.Id, ct);
         var acao = novoStatus == StatusCadastro.BLOQUEADO
             ? AcoesAuditoria.UsuarioBloqueado
             : AcoesAuditoria.UsuarioDesativado;
@@ -187,6 +193,13 @@ internal sealed class AprovacaoCadastroService(
 
         await db.SaveChangesAsync(ct);
         await tx.CommitAsync(ct);
+
+        if (gpsEncerrado)
+        {
+            var motoristaId = await db.Motoristas.Where(m => m.UsuarioId == usuario.Id).Select(m => m.Id).SingleAsync(ct);
+            try { await publicador.CompartilhamentoEncerradoAsync(motoristaId, agora, ct); }
+            catch (Exception) { /* entrega em tempo real é best-effort; o estado já está gravado */ }
+        }
         return new DecisaoCadastroResponse(usuario.Id, usuario.StatusCadastro, null);
     }
 

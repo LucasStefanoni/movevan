@@ -15,7 +15,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 1 — Identidade | Backend pronto: cadastro (com celular), login, refresh rotativo, logout, recuperação de senha, aceite legal, aprovação/rejeição com código de motorista, reenvio de cadastro rejeitado, bloqueio/desativação/reativação, parâmetros e auditoria. |
 | 2 — Cadastros | Backend pronto: passageiros, endereço com ponto de embarque, veículo do motorista. A tela de mapa fica no app Flutter. |
 | 3 — Vínculos | Backend pronto: solicitação por código, aprovação/rejeição, troca de motorista, encerramento, capacidade configurável e protocolo de bloqueio testado sob concorrência. |
-| 4 a 8 | Não iniciadas. |
+| 4 — GPS | Backend pronto: sessão de compartilhamento, ingestão em lote com filtro de qualidade, leitura autorizada, SignalR e limpeza diária. Rastreamento em segundo plano fica no app Flutter. |
+| 5 a 8 | Não iniciadas. |
 
 ## Estrutura
 
@@ -117,3 +118,14 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 | PATCH | `/vinculos/{id}/cancelar` | RESPONSAVEL aprovado, dono |
 | GET | `/admin/vinculos` (`?status=&motoristaId=&passageiroId=&codigoMotorista=`), `/admin/vinculos/{id}` | ADMINISTRADOR |
 | POST | `/admin/vinculos/{id}/aprovar`, `/rejeitar`, `/encerrar` | ADMINISTRADOR |
+
+## Endpoints da Fase 4
+
+| Método | Rota | Acesso |
+|---|---|---|
+| POST | `/api/v1/motorista/compartilhamentos/iniciar` | MOTORISTA aprovado |
+| GET | `/api/v1/motorista/compartilhamentos/atual` | MOTORISTA aprovado |
+| POST | `/api/v1/motorista/compartilhamentos/{id}/localizacoes` (lote até 30 pontos) | MOTORISTA aprovado, dono |
+| POST | `/api/v1/motorista/compartilhamentos/{id}/encerrar` | MOTORISTA aprovado, dono |
+| GET | `/api/v1/passageiros/{id}/localizacao-motorista` | RESPONSAVEL aprovado com vínculo ativo |
+| SignalR | `/hubs/rastreamento` — eventos `LocationUpdated`, `SharingStarted`, `SharingStopped` | usuário aprovado |

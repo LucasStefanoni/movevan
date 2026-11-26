@@ -165,6 +165,24 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                             Chave = "PASSWORD_RESET_MINUTES",
                             Descricao = "Validade do token de recuperação de senha, em minutos.",
                             Valor = "15"
+                        },
+                        new
+                        {
+                            Chave = "GPS_MAX_ACCURACY_METERS",
+                            Descricao = "Precisão máxima aceita para um ponto GPS, em metros.",
+                            Valor = "100"
+                        },
+                        new
+                        {
+                            Chave = "GPS_MAX_SPEED_KMH",
+                            Descricao = "Velocidade acima da qual um ponto é considerado impossível, em km/h.",
+                            Valor = "150"
+                        },
+                        new
+                        {
+                            Chave = "GPS_STALE_SECONDS",
+                            Descricao = "Tempo sem posição nova para considerar a localização desatualizada, em segundos.",
+                            Valor = "60"
                         });
                 });
 
@@ -459,6 +477,120 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                     b.ToTable("DocumentoLegal", "dbo", t =>
                         {
                             t.HasCheckConstraint("CK_DocumentoLegal_Tipo", "TipoDocumento IN ('TERMOS_USO','POLITICA_PRIVACIDADE')");
+                        });
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Location.Domain.LocalizacaoMotorista", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime>("DataCaptura")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime>("DataRegistro")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<decimal>("Latitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal>("Longitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal?>("PrecisaoMetros")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<long>("SessaoCompartilhamentoId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_LocalizacaoMotorista");
+
+                    b.HasIndex(new[] { "DataRegistro" }, "IX_LocalizacaoMotorista_DataRegistro");
+
+                    b.HasIndex(new[] { "SessaoCompartilhamentoId", "DataCaptura" }, "IX_LocalizacaoMotorista_Sessao_Data")
+                        .IsDescending(false, true);
+
+                    SqlServerIndexBuilderExtensions.IncludeProperties(b.HasIndex(new[] { "SessaoCompartilhamentoId", "DataCaptura" }, "IX_LocalizacaoMotorista_Sessao_Data"), new[] { "Latitude", "Longitude", "PrecisaoMetros" });
+
+                    b.ToTable("LocalizacaoMotorista", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Localizacao_Latitude", "Latitude BETWEEN -90 AND 90");
+
+                            t.HasCheckConstraint("CK_Localizacao_Longitude", "Longitude BETWEEN -180 AND 180");
+
+                            t.HasCheckConstraint("CK_Localizacao_Precisao", "PrecisaoMetros IS NULL OR PrecisaoMetros >= 0");
+                        });
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Location.Domain.SessaoCompartilhamento", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<DateTime?>("DataFim")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataInicio")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataUltimaCaptura")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<DateTime?>("DataUltimoRecebimento")
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("MotivoEncerramento")
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<long>("MotoristaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<decimal?>("UltimaLatitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal?>("UltimaLongitude")
+                        .HasPrecision(10, 7)
+                        .HasColumnType("decimal(10,7)");
+
+                    b.Property<decimal?>("UltimaPrecisaoMetros")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.HasKey("Id")
+                        .HasName("PK_SessaoCompartilhamento");
+
+                    b.HasIndex(new[] { "MotoristaId", "DataInicio" }, "IX_SessaoCompartilhamento_Motorista_Inicio")
+                        .IsDescending(false, true);
+
+                    b.HasIndex(new[] { "DataUltimoRecebimento" }, "IX_SessaoCompartilhamento_UltimoRecebimento")
+                        .HasFilter("[UltimaLatitude] IS NOT NULL");
+
+                    b.HasIndex(new[] { "MotoristaId" }, "UX_SessaoCompartilhamento_Motorista_Ativa")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'ATIVA'");
+
+                    b.ToTable("SessaoCompartilhamento", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_SessaoCompartilhamento_Datas", "(Status = 'ATIVA' AND DataFim IS NULL) OR (Status = 'ENCERRADA' AND DataFim IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_SessaoCompartilhamento_Motivo", "MotivoEncerramento IS NULL OR MotivoEncerramento IN ('MOTORISTA','CONTA_SUSPENSA')");
+
+                            t.HasCheckConstraint("CK_SessaoCompartilhamento_Status", "Status IN ('ATIVA','ENCERRADA')");
                         });
                 });
 
@@ -928,6 +1060,26 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_AceiteDocumento_Usuario");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Location.Domain.LocalizacaoMotorista", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.Location.Domain.SessaoCompartilhamento", null)
+                        .WithMany()
+                        .HasForeignKey("SessaoCompartilhamentoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_LocalizacaoMotorista_Sessao");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.Location.Domain.SessaoCompartilhamento", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.Motorista", null)
+                        .WithMany()
+                        .HasForeignKey("MotoristaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_SessaoCompartilhamento_Motorista");
                 });
 
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.CodigoMotoristaHistorico", b =>

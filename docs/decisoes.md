@@ -16,6 +16,53 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Fase 4 (GPS e tempo real)
+
+### Sessão de compartilhamento
+- Estados do script SQL (ATIVA/ENCERRADA); índice único filtrado garante uma ATIVA por motorista (RN-10).
+- `POST /motorista/compartilhamentos/iniciar` é **idempotente**: com sessão ativa, devolve a mesma (200) —
+  permite retomar o compartilhamento após o app reiniciar (adendo 25.4). Nova sessão = 201.
+- Encerrar só para o GPS (RN-13/RN-20); a última posição fica disponível como desatualizada (RN-19).
+- Motorista bloqueado/desativado tem o compartilhamento encerrado (`CONTA_SUSPENSA`) — fecha a pendência da Fase 1.
+- Não é exigido veículo cadastrado para compartilhar (a spec não exige). **[confirmar]**
+
+### Ingestão de pontos
+- Envio em **lote de até 30 pontos** (o app manda o que acumulou sem conexão). Cada ponto recebe
+  aceito/descartado com motivo; formato inválido rejeita o lote inteiro (400).
+- Filtro (spec 5.4 item 4, função pura `FiltroGps`): precisão acima de `GPS_MAX_ACCURACY_METERS`, captura
+  futura (> 30 s), anterior ao início da sessão, fora de ordem/duplicada, velocidade acima de
+  `GPS_MAX_SPEED_KMH` (só quando o intervalo para o ponto anterior é ≤ 2 min).
+- Novos parâmetros (spec 17, limites de GPS): precisão 100 m, velocidade 150 km/h, posição desatualizada após
+  60 s. **[confirmar]** no piloto.
+- `DataCaptura` (aparelho) e `DataRegistro` (servidor) são gravadas com milissegundos; a retenção usa
+  `DataRegistro`, como na spec.
+- A sessão guarda a última posição aceita para leitura rápida, sem varrer o histórico.
+
+### Quem vê a localização
+- Regra única em `IAutorizacaoLocalizacao`: responsável **aprovado**, com vínculo **APROVADO** para passageiro
+  **ativo**. Vale para a leitura REST e para o SignalR.
+- **Provisório:** a spec 10 também pede "sessões autorizadas". A Fase 5 vai exigir sessão de acompanhamento
+  aberta, alterando só essa regra.
+- `GET /passageiros/{id}/localizacao-motorista` (não estava no catálogo da spec) dá o estado inicial ao app:
+  compartilhando, desatualizada, última posição. RN-24: `desatualizada = true` quando o GPS está parado ou sem
+  posição nova dentro de `GPS_STALE_SECONDS`.
+
+### SignalR
+- Hub `/hubs/rastreamento`, autenticado (cadastro aprovado). Token por query string só no caminho `/hubs`.
+- **Sem grupos escolhidos pelo cliente:** a cada evento o servidor calcula os responsáveis autorizados e envia a
+  cada um (`Clients.User(sub)`) apenas os IDs dos próprios passageiros. Vínculo encerrado para de receber na hora.
+- Eventos: `LocationUpdated`, `SharingStarted`, `SharingStopped`. Entrega é best-effort: falha no envio não
+  desfaz a gravação. Outbox recebe `CompartilhamentoIniciado/Encerrado` para as notificações da Fase 6.
+
+### Retenção (RF-16 / RN-22)
+- `LimpezaGpsWorker` roda na subida e a cada 24 h (`Location:LimpezaGps`), apaga em lotes de 5.000 com base em
+  `GPS_RETENTION_DAYS` e também apaga a última posição guardada na sessão. Loga quantidade e duração.
+- Com mais de uma instância da API, o job rodaria em cada uma (é seguro, só repetido). Para o MVP há uma instância.
+
+### Fora do backend (Flutter)
+- Permissões de localização, serviço em segundo plano, tela bloqueada, consumo de bateria e intervalo adaptativo
+  (adendo 25.4) dependem do app e de testes em aparelhos reais.
+
 ## 2026-11-26 — Fase 3 (Vínculos)
 
 ### Decisões aprovadas pelo dono do produto
@@ -115,10 +162,11 @@ dono do produto; **[aprovado]** já foram validados.
 
 ### Problemas encontrados no script de referência (para as próximas fases)
 - `usp_IniciarCompartilhamento`: `@Resource = CONCAT(...)` dentro de `EXEC` não é T-SQL válido
-  (parâmetros de `EXEC` aceitam só variáveis/constantes). Corrigir ao implementar a Fase 4.
-- `usp_LimparLocalizacoesAntigas`: fixa 7 dias; deve ler `GPS_RETENTION_DAYS` (adendo 24) e o worker deve
-  repetir a chamada enquanto apagar 5000 linhas.
-- `usp_RegistrarLocalizacaoMotorista`: não valida ordem temporal nem precisão (spec 5.4, item 4).
+  (parâmetros de `EXEC` aceitam só variáveis/constantes). **Resolvido na Fase 4:** o recurso é montado em C#
+  (`TravaAplicacao`) e a lógica ficou no serviço, não em procedure.
+- `usp_LimparLocalizacoesAntigas`: fixa 7 dias. **Resolvido na Fase 4:** `LimpezaGpsService` lê
+  `GPS_RETENTION_DAYS` e repete os lotes de 5.000.
+- `usp_RegistrarLocalizacaoMotorista`: não valida ordem temporal nem precisão. **Resolvido na Fase 4** (`FiltroGps`).
 - Procedures de início/encerramento recebem `@MotoristaId` e chamam `BEGIN TRANSACTION` próprio; ao integrar
   com auditoria/outbox, seguir o mesmo padrão adotado aqui (transação do chamador).
 

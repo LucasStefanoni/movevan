@@ -46,6 +46,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:RotaVan", _connectionString);
         builder.UseSetting("Jwt:SigningKey", "chave-de-teste-integracao-com-mais-de-32-bytes!!");
         builder.UseSetting("RateLimiting:AuthPermitLimit", "100000");
+        builder.UseSetting("Location:LimpezaGps:Habilitada", "false"); // os testes chamam a limpeza diretamente
         builder.ConfigureServices(services =>
         {
             services.RemoveAll<IEnvioEmail>();

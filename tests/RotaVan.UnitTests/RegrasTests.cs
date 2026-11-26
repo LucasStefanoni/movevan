@@ -323,7 +323,7 @@ public class ParametrosTests
     public void Catalogo_contem_todos_os_parametros_do_apendice_A()
     {
         var chaves = CatalogoParametros.Todos.Select(p => p.Chave).ToHashSet();
-        Assert.Equal(9, chaves.Count);
+        Assert.Equal(12, chaves.Count); // 9 do Apêndice A + 3 limites de GPS (spec seção 17)
         Assert.Equal("20", CatalogoParametros.Obter(CatalogoParametros.MaxPassageirosPorMotorista)!.ValorInicial);
         Assert.Equal("10,5,2", CatalogoParametros.Obter(CatalogoParametros.EtaAlertThresholdsMinutes)!.ValorInicial);
     }

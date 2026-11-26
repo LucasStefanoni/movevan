@@ -9,7 +9,10 @@ using RotaVan.Api.Modules.Administration.Application;
 using RotaVan.Api.Modules.Identity.Application;
 using RotaVan.Api.Modules.Identity.Domain;
 using RotaVan.Api.Modules.Identity.Infrastructure;
+using Microsoft.AspNetCore.SignalR;
 using RotaVan.Api.Modules.Legal.Application;
+using RotaVan.Api.Modules.Location.Application;
+using RotaVan.Api.Modules.Location.Infrastructure;
 using RotaVan.Api.Modules.Notifications.Application;
 using RotaVan.Api.Modules.SchoolTransport.Application;
 using RotaVan.Api.Modules.SchoolTransport.Infrastructure;
@@ -73,6 +76,19 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILegalService, LegalService>();
         services.AddScoped<IOutbox, OutboxService>();
 
+        // Location
+        services.AddScoped<IAutorizacaoLocalizacao, AutorizacaoLocalizacao>();
+        services.AddScoped<CompartilhamentoService>();
+        services.AddScoped<ICompartilhamentoService>(sp => sp.GetRequiredService<CompartilhamentoService>());
+        services.AddScoped<IEncerramentoCompartilhamento>(sp => sp.GetRequiredService<CompartilhamentoService>());
+        services.AddScoped<ILocalizacaoConsultaService, LocalizacaoConsultaService>();
+        services.AddScoped<ILimpezaGpsService, LimpezaGpsService>();
+        services.AddScoped<IPublicadorRastreamento, PublicadorRastreamentoSignalR>();
+        services.AddSingleton<IUserIdProvider, SubUserIdProvider>();
+        services.AddHostedService<LimpezaGpsWorker>();
+        services.AddSignalR()
+            .AddJsonProtocol(o => o.PayloadSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
+
         services.AddControllers()
             .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddProblemDetails(o => o.CustomizeProblemDetails = c =>
@@ -107,7 +123,18 @@ public static class ServiceCollectionExtensions
                     RoleClaimType = ClaimsRotaVan.Role,
                     ClockSkew = TimeSpan.FromSeconds(30)
                 };
-                o.Events = new JwtBearerEvents { OnTokenValidated = ValidarSessaoAsync };
+                o.Events = new JwtBearerEvents
+                {
+                    OnTokenValidated = ValidarSessaoAsync,
+                    // WebSocket/SSE não enviam cabeçalho Authorization: o SignalR manda o token na query string.
+                    OnMessageReceived = ctx =>
+                    {
+                        var token = ctx.Request.Query["access_token"];
+                        if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs"))
+                            ctx.Token = token;
+                        return Task.CompletedTask;
+                    }
+                };
             });
 
         services.AddAuthorizationBuilder()

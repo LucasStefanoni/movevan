@@ -46,6 +46,9 @@ public static class CatalogoParametros
     public const string AccessTokenMinutes = "ACCESS_TOKEN_MINUTES";
     public const string RefreshTokenDays = "REFRESH_TOKEN_DAYS";
     public const string PasswordResetMinutes = "PASSWORD_RESET_MINUTES";
+    public const string GpsPrecisaoMaximaMetros = "GPS_MAX_ACCURACY_METERS";
+    public const string GpsVelocidadeMaximaKmh = "GPS_MAX_SPEED_KMH";
+    public const string GpsDesatualizadoSegundos = "GPS_STALE_SECONDS";
 
     public static readonly IReadOnlyList<DefinicaoParametro> Todos =
     [
@@ -57,7 +60,11 @@ public static class CatalogoParametros
         new(EtaAlertThresholdsMinutes, "10,5,2", "Limiares de alerta de chegada, em minutos (lista).", 1, 60, Lista: true),
         new(AccessTokenMinutes, "15", "Validade do access token JWT, em minutos.", 5, 60),
         new(RefreshTokenDays, "30", "Validade do refresh token, em dias.", 1, 90),
-        new(PasswordResetMinutes, "15", "Validade do token de recuperação de senha, em minutos.", 5, 60)
+        new(PasswordResetMinutes, "15", "Validade do token de recuperação de senha, em minutos.", 5, 60),
+        // Spec seção 17: limites de qualidade do GPS (valores iniciais a confirmar no piloto).
+        new(GpsPrecisaoMaximaMetros, "100", "Precisão máxima aceita para um ponto GPS, em metros.", 10, 500),
+        new(GpsVelocidadeMaximaKmh, "150", "Velocidade acima da qual um ponto é considerado impossível, em km/h.", 60, 300),
+        new(GpsDesatualizadoSegundos, "60", "Tempo sem posição nova para considerar a localização desatualizada, em segundos.", 20, 600)
     ];
 
     public static DefinicaoParametro? Obter(string chave) =>

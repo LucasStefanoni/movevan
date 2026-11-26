@@ -37,4 +37,6 @@ public static class TiposEvento
     public const string VinculoAprovado = "VinculoAprovado";
     public const string VinculoRejeitado = "VinculoRejeitado";
     public const string VinculoEncerrado = "VinculoEncerrado";
+    public const string CompartilhamentoIniciado = "CompartilhamentoIniciado";
+    public const string CompartilhamentoEncerrado = "CompartilhamentoEncerrado";
 }

@@ -30,6 +30,8 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHub<RotaVan.Api.Modules.Location.Presentation.RastreamentoHub>(
+    RotaVan.Api.Modules.Location.Presentation.RastreamentoHub.Rota);
 
 await app.RunAsync();
 return 0;
