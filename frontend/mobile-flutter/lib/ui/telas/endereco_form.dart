@@ -131,7 +131,7 @@ class EnderecoFormState extends State<EnderecoForm> {
         Row(children: [campo(_complemento, 'Complemento'), campo(_bairro, 'Bairro', validar: obrigatorio)]),
         Row(children: [campo(_cidade, 'Cidade', validar: obrigatorio)]),
         Row(children: [campo(_condominio, 'Condomínio (opcional)')]),
-        Row(children: [campo(_bloco, 'Bloco (opcional)'), campo(_unidade, 'Unidade (opcional)')]),
+        Row(children: [campo(_bloco, 'Bloco'), campo(_unidade, 'Apto/unidade')]),
         Row(children: [campo(_referencia, 'Referência (ex.: portaria da rua X)')]),
         const SizedBox(height: 4),
         Text('Ponto exato de embarque', style: Theme.of(context).textTheme.titleSmall),

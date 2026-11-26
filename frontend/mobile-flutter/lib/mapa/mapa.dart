@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -19,8 +21,45 @@ class MapaRotaVan extends StatefulWidget {
   State<MapaRotaVan> createState() => _MapaRotaVanState();
 }
 
+const _semPontosDeInteresse = '[{"featureType":"poi","stylers":[{"visibility":"off"}]},'
+    '{"featureType":"transit.station","stylers":[{"visibility":"off"}]}]';
+
+/// Ícone da van: ônibus branco num círculo azul. Desenhado em tempo de execução porque o Google Maps na web
+/// ignora a cor de `defaultMarkerWithHue` e mostraria a van com o mesmo pino vermelho do ponto de embarque.
+Future<BitmapDescriptor>? _iconeVan;
+
+Future<BitmapDescriptor> _desenharIconeVan() async {
+  const lado = 96.0; // px; exibido com 40 px lógicos
+  final gravador = ui.PictureRecorder();
+  final tela = Canvas(gravador);
+  const centro = Offset(lado / 2, lado / 2);
+  tela.drawCircle(centro, lado / 2, Paint()..color = Colors.white);
+  tela.drawCircle(centro, lado / 2 - 6, Paint()..color = const Color(0xFF1565C0));
+  final icone = TextPainter(textDirection: TextDirection.ltr)
+    ..text = TextSpan(
+      text: String.fromCharCode(Icons.directions_bus.codePoint),
+      style: TextStyle(fontSize: 54, fontFamily: Icons.directions_bus.fontFamily, color: Colors.white),
+    )
+    ..layout();
+  icone.paint(tela, centro - Offset(icone.width / 2, icone.height / 2));
+  final imagem = await gravador.endRecording().toImage(lado.toInt(), lado.toInt());
+  final png = await imagem.toByteData(format: ui.ImageByteFormat.png);
+  return BitmapDescriptor.bytes(png!.buffer.asUint8List(), width: 40);
+}
+
 class _MapaRotaVanState extends State<MapaRotaVan> {
   GoogleMapController? _controle;
+  BitmapDescriptor? _van;
+
+  @override
+  void initState() {
+    super.initState();
+    if (Config.mapaDisponivel) {
+      (_iconeVan ??= _desenharIconeVan()).then((i) {
+        if (mounted) setState(() => _van = i);
+      });
+    }
+  }
 
   @override
   void didUpdateWidget(MapaRotaVan antigo) {
@@ -58,7 +97,8 @@ class _MapaRotaVanState extends State<MapaRotaVan> {
           markerId: const MarkerId('van'),
           position: widget.van!,
           alpha: widget.vanDesatualizada ? 0.5 : 1,
-          icon: BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          icon: _van ?? BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueAzure),
+          anchor: _van == null ? const Offset(0.5, 1) : const Offset(0.5, 0.5),
           infoWindow: InfoWindow(title: widget.vanDesatualizada ? 'Van (posição desatualizada)' : 'Van'),
         ),
     };
@@ -71,6 +111,8 @@ class _MapaRotaVanState extends State<MapaRotaVan> {
           initialCameraPosition: CameraPosition(target: widget.destino, zoom: 16),
           markers: marcadores,
           onTap: widget.aoMoverDestino,
+          // Ao marcar o ponto, toques em lojas/locais do Google abririam o balão do local em vez de mover o marcador.
+          style: widget.aoMoverDestino == null ? null : _semPontosDeInteresse,
           myLocationButtonEnabled: false,
           mapToolbarEnabled: false,
           onMapCreated: (c) {

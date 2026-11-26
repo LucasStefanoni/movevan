@@ -25,6 +25,8 @@ dono do produto; **[aprovado]** já foram validados.
   (ambos fora do git). Sem chave, o app mostra as coordenadas e permite informá-las manualmente.
 - Sessão: refresh token no armazenamento seguro do aparelho (`flutter_secure_storage`); access token só em
   memória. Renovação única para 401 simultâneos; refresh rejeitado leva ao login.
+- Mapa validado com chave real (web). A van usa ícone próprio desenhado no app (o Maps web ignora a cor do
+  marcador padrão). Ao editar o ponto, lojas/locais do Google ficam ocultos para o toque mover o marcador.
 - Ponto de embarque: marcado no mapa (toque/arrastar), pela localização atual ou por coordenadas. Busca de
   endereço (geocoding) fica para depois — exigiria a Geocoding API e custo por requisição.
 - GPS do motorista: explicação antes do pedido de permissão; Android com serviço em primeiro plano e notificação
