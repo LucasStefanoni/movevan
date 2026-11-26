@@ -1,6 +1,10 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using RotaVan.Api.Infrastructure.Persistence;
+using RotaVan.Api.Modules.Administration.Application;
+using RotaVan.Api.Modules.Administration.Domain;
+using RotaVan.Api.Modules.Notifications.Application;
+using RotaVan.Api.Modules.Notifications.Domain;
 using RotaVan.Api.Modules.SchoolTransport.Domain;
 using RotaVan.BuildingBlocks.Authentication;
 using RotaVan.BuildingBlocks.Common;
@@ -49,6 +53,8 @@ internal sealed class PassageiroService(
     AppDbContext db,
     PassageirosDoResponsavel passageiros,
     IUsuarioAtual usuario,
+    IAuditoria auditoria,
+    IOutbox outbox,
     IRelogio relogio) : IPassageiroService
 {
     public async Task<IReadOnlyList<PassageiroDto>> ListarAsync(bool incluirInativos, CancellationToken ct)
@@ -101,14 +107,55 @@ internal sealed class PassageiroService(
     }
 
     /// <summary>
-    /// TODO Fase 3: definir o efeito sobre vínculo ativo e solicitações pendentes do passageiro
-    /// (encerrar vínculo, cancelar solicitações e sessões de acompanhamento).
+    /// Decisão aprovada: desativar cancela a solicitação pendente e encerra o vínculo ativo, liberando a vaga.
+    /// Reativar o passageiro exige nova solicitação. Bloqueia o passageiro para não correr com uma aprovação.
     /// </summary>
     public async Task<PassageiroDto> DesativarAsync(long id, CancellationToken ct)
     {
+        var agora = relogio.AgoraUtc;
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
         var passageiro = await passageiros.CarregarAsync(id, ct);
-        Executar(() => passageiro.Desativar(relogio.AgoraUtc));
-        await db.SaveChangesAsync(ct);
+        await TravaAplicacao.PassageiroAsync(db, passageiro.Id, ct);
+        Executar(() => passageiro.Desativar(agora));
+
+        var abertos = await db.Vinculos
+            .Where(v => v.PassageiroId == passageiro.Id &&
+                        (v.Status == StatusVinculo.PENDENTE || v.Status == StatusVinculo.APROVADO))
+            .ToListAsync(ct);
+
+        foreach (var vinculo in abertos)
+        {
+            var anterior = new { vinculo.Status };
+            if (vinculo.Status == StatusVinculo.PENDENTE)
+            {
+                vinculo.Cancelar(agora);
+                auditoria.Registrar(usuario.Id, AcoesAuditoria.VinculoCanceladoPorDesativacao,
+                    nameof(VinculoMotoristaPassageiro), vinculo.Id.ToString(), anterior, new { vinculo.Status },
+                    "Passageiro desativado pelo responsável.");
+            }
+            else
+            {
+                vinculo.Encerrar(usuario.Id, "Passageiro desativado pelo responsável.", agora);
+                auditoria.Registrar(usuario.Id, AcoesAuditoria.VinculoEncerrado,
+                    nameof(VinculoMotoristaPassageiro), vinculo.Id.ToString(), anterior,
+                    new { vinculo.Status, vinculo.DataEncerramento }, vinculo.MotivoEncerramento);
+                outbox.Adicionar(TiposEvento.VinculoEncerrado,
+                    new { VinculoId = vinculo.Id, vinculo.PassageiroId, vinculo.MotoristaId, Motivo = "PASSAGEIRO_DESATIVADO" },
+                    $"{TiposEvento.VinculoEncerrado}:{vinculo.Id}");
+                // TODO Fase 5: encerrar a sessão de acompanhamento do vínculo.
+            }
+        }
+
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ConflitoException("Um vínculo do passageiro foi alterado por outra operação. Tente novamente.");
+        }
+        await tx.CommitAsync(ct);
         return ParaDto(passageiro);
     }
 

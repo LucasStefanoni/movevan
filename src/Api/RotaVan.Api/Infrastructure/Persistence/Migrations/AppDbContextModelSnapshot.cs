@@ -745,6 +745,109 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.VinculoMotoristaPassageiro", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<long?>("AprovadoPorUsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTime?>("DataAprovacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataCancelamento")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataEncerramento")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime?>("DataRejeicao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataSolicitacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<long?>("EncerradoPorUsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("MotivoEncerramento")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("MotivoRejeicao")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<long>("MotoristaId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("PassageiroId")
+                        .HasColumnType("bigint");
+
+                    b.Property<long?>("RejeitadoPorUsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.Property<byte[]>("RowVersion")
+                        .IsConcurrencyToken()
+                        .IsRequired()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("rowversion");
+
+                    b.Property<long>("SolicitadoPorUsuarioId")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<long?>("VinculoSubstituidoId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_VinculoMotoristaPassageiro");
+
+                    b.HasIndex("AprovadoPorUsuarioId");
+
+                    b.HasIndex("EncerradoPorUsuarioId");
+
+                    b.HasIndex("RejeitadoPorUsuarioId");
+
+                    b.HasIndex("SolicitadoPorUsuarioId");
+
+                    b.HasIndex("VinculoSubstituidoId");
+
+                    b.HasIndex("MotoristaId", "Status")
+                        .HasDatabaseName("IX_Vinculo_Motorista_Status");
+
+                    b.HasIndex("Status", "DataSolicitacao")
+                        .HasDatabaseName("IX_Vinculo_Status_Data");
+
+                    b.HasIndex(new[] { "PassageiroId" }, "UX_Vinculo_Passageiro_Aprovado")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'APROVADO'");
+
+                    b.HasIndex(new[] { "PassageiroId" }, "UX_Vinculo_Passageiro_Pendente")
+                        .IsUnique()
+                        .HasFilter("[Status] = 'PENDENTE'");
+
+                    b.ToTable("VinculoMotoristaPassageiro", "dbo", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vinculo_Aprovacao", "Status NOT IN ('APROVADO','ENCERRADO') OR (DataAprovacao IS NOT NULL AND AprovadoPorUsuarioId IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vinculo_Cancelamento", "Status <> 'CANCELADO' OR DataCancelamento IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_Vinculo_Encerramento", "Status <> 'ENCERRADO' OR (DataEncerramento IS NOT NULL AND MotivoEncerramento IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vinculo_Rejeicao", "Status <> 'REJEITADO' OR (DataRejeicao IS NOT NULL AND RejeitadoPorUsuarioId IS NOT NULL AND MotivoRejeicao IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vinculo_Status", "Status IN ('PENDENTE','APROVADO','REJEITADO','CANCELADO','ENCERRADO')");
+                        });
+                });
+
             modelBuilder.Entity("RotaVan.Api.Modules.Administration.Domain.Auditoria", b =>
                 {
                     b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
@@ -875,6 +978,54 @@ namespace RotaVan.Api.Infrastructure.Persistence.Migrations
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired()
                         .HasConstraintName("FK_Veiculo_Motorista");
+                });
+
+            modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.VinculoMotoristaPassageiro", b =>
+                {
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("AprovadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Vinculo_AprovadoPor");
+
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("EncerradoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Vinculo_EncerradoPor");
+
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.Motorista", null)
+                        .WithMany()
+                        .HasForeignKey("MotoristaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Vinculo_Motorista");
+
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", null)
+                        .WithMany()
+                        .HasForeignKey("PassageiroId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Vinculo_Passageiro");
+
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("RejeitadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Vinculo_RejeitadoPor");
+
+                    b.HasOne("RotaVan.Api.Modules.Identity.Domain.Usuario", null)
+                        .WithMany()
+                        .HasForeignKey("SolicitadoPorUsuarioId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_Vinculo_SolicitadoPor");
+
+                    b.HasOne("RotaVan.Api.Modules.SchoolTransport.Domain.VinculoMotoristaPassageiro", null)
+                        .WithMany()
+                        .HasForeignKey("VinculoSubstituidoId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .HasConstraintName("FK_Vinculo_Substituido");
                 });
 
             modelBuilder.Entity("RotaVan.Api.Modules.SchoolTransport.Domain.Passageiro", b =>

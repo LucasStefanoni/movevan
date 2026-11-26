@@ -16,6 +16,43 @@ dono do produto; **[aprovado]** já foram validados.
 | Cadastro rejeitado | Pode corrigir nome, CPF e celular e reenviar pela mesma conta (`POST /me/reenviar-cadastro`); volta para PENDENTE. A rejeição anterior fica na auditoria. E-mail não muda. **[aprovado]** | Implementado |
 | MFA do administrador | **Fora do MVP.** Compensações: senha forte, rate limit, sessões revogáveis e auditoria. **[aprovado]** | — |
 
+## 2026-11-26 — Fase 3 (Vínculos)
+
+### Decisões aprovadas pelo dono do produto
+- **Desativar passageiro** cancela a solicitação pendente e encerra o vínculo ativo (libera a vaga), com
+  auditoria. Reativar o passageiro exige nova solicitação. **[aprovado]**
+- **Ponto de embarque obrigatório** para solicitar vínculo (e revalidado na aprovação). **[aprovado]**
+- **Privacidade do motorista:** o responsável só vê nome, celular e veículo do motorista com vínculo APROVADO.
+  Código inexistente e motorista indisponível (pendente/bloqueado) recebem a mesma resposta 404. **[aprovado]**
+
+### Estados e campos
+- Estados: PENDENTE, APROVADO, REJEITADO, **CANCELADO**, ENCERRADO. CANCELADO (desistência do responsável)
+  foi acrescentado à spec 5.6 para não misturar com rejeição administrativa (adendo 26.2).
+- Campos de decisão separados: aprovação (data/administrador), rejeição (data/administrador/motivo),
+  cancelamento (data), encerramento (data/ator/motivo) e `VinculoSubstituidoId` na troca.
+- Índices únicos filtrados: um APROVADO por passageiro (RN-04) e um PENDENTE por passageiro (adendo 19.3).
+- Rotas seguem o adendo 2.0 (`PATCH /vinculos/{id}/cancelar`, `/admin/vinculos?status=`), que substitui os
+  nomes da spec 1.0 (`cancelar-solicitacao`, `vinculos-pendentes`).
+
+### Regras
+- Solicitação: passageiro do responsável do JWT, ativo e com ponto de embarque; motorista aprovado; sem outra
+  pendente; não pode ser o motorista do vínculo atual; checagem antecipada de capacidade.
+- Aprovação revalida tudo sob bloqueio: status ainda PENDENTE, passageiro do mesmo responsável, ativo e com
+  endereço, responsável e motorista APROVADOS, capacidade (`MAX_PASSAGEIROS_POR_MOTORISTA`).
+- Troca (RN-07): o vínculo atual continua ativo até a aprovação; na aprovação, encerra o anterior e aprova o
+  novo na mesma transação. Rejeição não altera o vínculo atual.
+- Encerramento só pelo administrador (com motivo) ou pela desativação do passageiro.
+- Auditoria: aprovação, troca, rejeição, encerramento e cancelamento por desativação. Outbox: solicitado,
+  aprovado, rejeitado, encerrado.
+- Pendente para a Fase 5: encerrar sessões de acompanhamento quando o vínculo é encerrado (TODOs no código).
+
+### Protocolo de bloqueio (adendo 26.2)
+- `sp_getapplock` exclusivo, preso à transação, sempre na ordem **Passageiro → Motorista**
+  (`Infrastructure/Persistence/TravaAplicacao.cs`). Solicitação e desativação bloqueiam o passageiro; aprovação
+  bloqueia passageiro e motorista; cancelamento usa `RowVersion` (quem grava primeiro vence).
+- Cobertos por testes: última vaga disputada por dois administradores, duas solicitações simultâneas,
+  cancelamento durante aprovação, desativação durante aprovação e rollback no meio de uma troca.
+
 ## 2026-11-26 — Fase 2 (Cadastros)
 
 ### Passageiros
@@ -26,7 +63,7 @@ dono do produto; **[aprovado]** já foram validados.
   durante o ano letivo continuam cadastrados, mas não podem ter os dados editados.
 - Desativar tira o passageiro da listagem padrão (`?incluirInativos=true` mostra todos). Passageiro inativo
   não pode ser editado nem ter endereço alterado até ser reativado (409).
-- Efeito da desativação sobre vínculos e acompanhamentos: a definir na Fase 3 (TODO no `PassageiroService`).
+- Efeito da desativação sobre vínculos: ver Fase 3 (cancela pendente e encerra ativo).
 - Não há auditoria para alterações do próprio responsável; a seção 21 do adendo exige auditoria para operações
   administrativas e críticas, e estas não estão na lista.
 

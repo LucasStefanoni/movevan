@@ -68,6 +68,8 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IPassageiroService, PassageiroService>();
         services.AddScoped<IEnderecoService, EnderecoService>();
         services.AddScoped<IVeiculoService, VeiculoService>();
+        services.AddScoped<IVinculoService, VinculoService>();
+        services.AddScoped<IAdminVinculoService, AdminVinculoService>();
         services.AddScoped<ILegalService, LegalService>();
         services.AddScoped<IOutbox, OutboxService>();
 

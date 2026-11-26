@@ -14,7 +14,8 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 | 0 — Fundação | Estrutura, solution .NET, testes. CI, Docker, Angular e Flutter ainda não criados. |
 | 1 — Identidade | Backend pronto: cadastro (com celular), login, refresh rotativo, logout, recuperação de senha, aceite legal, aprovação/rejeição com código de motorista, reenvio de cadastro rejeitado, bloqueio/desativação/reativação, parâmetros e auditoria. |
 | 2 — Cadastros | Backend pronto: passageiros, endereço com ponto de embarque, veículo do motorista. A tela de mapa fica no app Flutter. |
-| 3 a 8 | Não iniciadas. |
+| 3 — Vínculos | Backend pronto: solicitação por código, aprovação/rejeição, troca de motorista, encerramento, capacidade configurável e protocolo de bloqueio testado sob concorrência. |
+| 4 a 8 | Não iniciadas. |
 
 ## Estrutura
 
@@ -106,3 +107,13 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 | PATCH | `/passageiros/{id}/ativar`, `/passageiros/{id}/desativar` | RESPONSAVEL aprovado, dono |
 | GET/POST/PUT | `/passageiros/{id}/endereco` | RESPONSAVEL aprovado, dono |
 | GET/PUT | `/motorista/veiculo` | MOTORISTA aprovado |
+
+## Endpoints da Fase 3 (`/api/v1`)
+
+| Método | Rota | Acesso |
+|---|---|---|
+| POST/GET | `/vinculos` | RESPONSAVEL aprovado |
+| GET | `/vinculos/{id}`, `/vinculos/passageiro/{passageiroId}` | RESPONSAVEL aprovado, dono |
+| PATCH | `/vinculos/{id}/cancelar` | RESPONSAVEL aprovado, dono |
+| GET | `/admin/vinculos` (`?status=&motoristaId=&passageiroId=&codigoMotorista=`), `/admin/vinculos/{id}` | ADMINISTRADOR |
+| POST | `/admin/vinculos/{id}/aprovar`, `/rejeitar`, `/encerrar` | ADMINISTRADOR |

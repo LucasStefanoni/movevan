@@ -95,6 +95,53 @@ internal sealed class VeiculoConfiguration : IEntityTypeConfiguration<Veiculo>
     }
 }
 
+internal sealed class VinculoConfiguration : IEntityTypeConfiguration<VinculoMotoristaPassageiro>
+{
+    public void Configure(EntityTypeBuilder<VinculoMotoristaPassageiro> b)
+    {
+        b.ToTable("VinculoMotoristaPassageiro", t =>
+        {
+            t.HasCheckConstraint("CK_Vinculo_Status",
+                "Status IN ('PENDENTE','APROVADO','REJEITADO','CANCELADO','ENCERRADO')");
+            t.HasCheckConstraint("CK_Vinculo_Aprovacao",
+                "Status NOT IN ('APROVADO','ENCERRADO') OR (DataAprovacao IS NOT NULL AND AprovadoPorUsuarioId IS NOT NULL)");
+            t.HasCheckConstraint("CK_Vinculo_Rejeicao",
+                "Status <> 'REJEITADO' OR (DataRejeicao IS NOT NULL AND RejeitadoPorUsuarioId IS NOT NULL AND MotivoRejeicao IS NOT NULL)");
+            t.HasCheckConstraint("CK_Vinculo_Cancelamento", "Status <> 'CANCELADO' OR DataCancelamento IS NOT NULL");
+            t.HasCheckConstraint("CK_Vinculo_Encerramento",
+                "Status <> 'ENCERRADO' OR (DataEncerramento IS NOT NULL AND MotivoEncerramento IS NOT NULL)");
+        });
+
+        b.HasKey(v => v.Id).HasName("PK_VinculoMotoristaPassageiro");
+        b.Property(v => v.Status).HasConversion<string>().HasColumnType("varchar(20)");
+        b.Property(v => v.MotivoRejeicao).HasMaxLength(VinculoMotoristaPassageiro.MotivoMaximo);
+        b.Property(v => v.MotivoEncerramento).HasMaxLength(VinculoMotoristaPassageiro.MotivoMaximo);
+        b.Property(v => v.RowVersion).IsRowVersion();
+
+        b.HasOne<Motorista>().WithMany().HasForeignKey(v => v.MotoristaId)
+            .HasConstraintName("FK_Vinculo_Motorista").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Passageiro>().WithMany().HasForeignKey(v => v.PassageiroId)
+            .HasConstraintName("FK_Vinculo_Passageiro").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(v => v.SolicitadoPorUsuarioId)
+            .HasConstraintName("FK_Vinculo_SolicitadoPor").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(v => v.AprovadoPorUsuarioId)
+            .HasConstraintName("FK_Vinculo_AprovadoPor").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(v => v.RejeitadoPorUsuarioId)
+            .HasConstraintName("FK_Vinculo_RejeitadoPor").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<Usuario>().WithMany().HasForeignKey(v => v.EncerradoPorUsuarioId)
+            .HasConstraintName("FK_Vinculo_EncerradoPor").OnDelete(DeleteBehavior.NoAction);
+        b.HasOne<VinculoMotoristaPassageiro>().WithMany().HasForeignKey(v => v.VinculoSubstituidoId)
+            .HasConstraintName("FK_Vinculo_Substituido").OnDelete(DeleteBehavior.NoAction);
+
+        // RN-04: um vínculo aprovado por passageiro; adendo 19.3: uma solicitação pendente por passageiro.
+        b.HasIndex(v => v.PassageiroId, "UX_Vinculo_Passageiro_Aprovado").IsUnique().HasFilter("[Status] = 'APROVADO'");
+        b.HasIndex(v => v.PassageiroId, "UX_Vinculo_Passageiro_Pendente").IsUnique().HasFilter("[Status] = 'PENDENTE'");
+        // RN-05: contagem de ocupação por motorista.
+        b.HasIndex(v => new { v.MotoristaId, v.Status }).HasDatabaseName("IX_Vinculo_Motorista_Status");
+        b.HasIndex(v => new { v.Status, v.DataSolicitacao }).HasDatabaseName("IX_Vinculo_Status_Data");
+    }
+}
+
 internal sealed class CodigoMotoristaHistoricoConfiguration : IEntityTypeConfiguration<CodigoMotoristaHistorico>
 {
     public void Configure(EntityTypeBuilder<CodigoMotoristaHistorico> b)

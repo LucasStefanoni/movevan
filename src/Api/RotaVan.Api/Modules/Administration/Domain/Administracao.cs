@@ -39,6 +39,11 @@ public static class AcoesAuditoria
     public const string UsuarioBloqueado = "USUARIO_BLOQUEADO";
     public const string UsuarioDesativado = "USUARIO_DESATIVADO";
     public const string UsuarioReativado = "USUARIO_REATIVADO";
+    public const string VinculoAprovado = "VINCULO_APROVADO";
+    public const string TrocaMotoristaAprovada = "TROCA_MOTORISTA_APROVADA";
+    public const string VinculoRejeitado = "VINCULO_REJEITADO";
+    public const string VinculoEncerrado = "VINCULO_ENCERRADO";
+    public const string VinculoCanceladoPorDesativacao = "VINCULO_CANCELADO_DESATIVACAO";
     public const string AdministradorProvisionado = "ADMINISTRADOR_PROVISIONADO";
     public const string ParametroAlterado = "PARAMETRO_ALTERADO";
     public const string ReusoRefreshToken = "REUSO_REFRESH_TOKEN_DETECTADO";

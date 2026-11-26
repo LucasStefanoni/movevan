@@ -128,6 +128,45 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public async Task<HttpClient> ClienteAdminAsync() =>
         ClienteAutenticado((await LoginAsync(AdminEmail, AdminSenha)).AccessToken);
 
+    /// <summary>Motorista aprovado, com o código gerado e cliente autenticado.</summary>
+    public async Task<(Conta Conta, string Codigo, HttpClient Cliente)> MotoristaAprovadoAsync()
+    {
+        var conta = await RegistrarAsync(TipoUsuario.MOTORISTA);
+        var admin = await ClienteAdminAsync();
+        var resposta = await admin.PostAsync($"/api/v1/admin/usuarios/{conta.Id}/aprovar", null);
+        await Garantir(resposta, System.Net.HttpStatusCode.OK);
+        var codigo = (await resposta.Content.ReadFromJsonAsync<RotaVan.Api.Modules.Administration.Application.DecisaoCadastroResponse>(Json))!
+            .CodigoMotorista!;
+        return (conta, codigo, ClienteAutenticado((await LoginAsync(conta.Email, conta.Senha)).AccessToken));
+    }
+
+    /// <summary>Responsável aprovado (conta + cliente).</summary>
+    public async Task<(Conta Conta, HttpClient Cliente)> ResponsavelAprovadoAsync()
+    {
+        var conta = await RegistrarAsync(TipoUsuario.RESPONSAVEL);
+        var admin = await ClienteAdminAsync();
+        await Garantir(await admin.PostAsync($"/api/v1/admin/usuarios/{conta.Id}/aprovar", null),
+            System.Net.HttpStatusCode.OK);
+        return (conta, ClienteAutenticado((await LoginAsync(conta.Email, conta.Senha)).AccessToken));
+    }
+
+    /// <summary>Cria um passageiro com ponto de embarque para o responsável do cliente.</summary>
+    public static async Task<long> PassageiroComEnderecoAsync(HttpClient responsavel, string nome = "Passageiro Teste")
+    {
+        var resposta = await responsavel.PostAsJsonAsync("/api/v1/passageiros", new
+        {
+            nomeCompleto = nome,
+            dataNascimento = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(-9)),
+            endereco = new
+            {
+                cep = "01310100", logradouro = "Av. Paulista", numero = "1000", bairro = "Bela Vista",
+                cidade = "São Paulo", estado = "SP", latitude = -23.56135m, longitude = -46.65634m
+            }
+        }, Json);
+        await Garantir(resposta, System.Net.HttpStatusCode.Created);
+        return (await resposta.Content.ReadFromJsonAsync<RotaVan.Api.Modules.SchoolTransport.Application.PassageiroDto>(Json))!.Id;
+    }
+
     /// <summary>Cria a conta, aprova pelo administrador e devolve um cliente autenticado.</summary>
     public async Task<HttpClient> ClienteAprovadoAsync(TipoUsuario tipo)
     {

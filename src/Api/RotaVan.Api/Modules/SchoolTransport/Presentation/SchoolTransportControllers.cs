@@ -59,6 +59,59 @@ public sealed class EnderecosController(IEnderecoService servico) : ControllerBa
         servico.AtualizarAsync(passageiroId, request, ct);
 }
 
+/// <summary>Adendo 19.3: vínculos e solicitações dos passageiros do responsável autenticado.</summary>
+[ApiController]
+[Route("api/v1/vinculos")]
+[Authorize(Policy = Politicas.ResponsavelAprovado)]
+public sealed class VinculosController(IVinculoService servico) : ControllerBase
+{
+    [HttpPost]
+    [ProducesResponseType<VinculoDto>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<VinculoDto>> Solicitar(SolicitarVinculoRequest request, CancellationToken ct)
+    {
+        var vinculo = await servico.SolicitarAsync(request, ct);
+        return CreatedAtAction(nameof(Obter), new { id = vinculo.Id }, vinculo);
+    }
+
+    [HttpGet]
+    public Task<IReadOnlyList<VinculoDto>> Listar(CancellationToken ct) => servico.ListarAsync(ct);
+
+    [HttpGet("passageiro/{passageiroId:long}")]
+    public Task<IReadOnlyList<VinculoDto>> ListarDoPassageiro(long passageiroId, CancellationToken ct) =>
+        servico.ListarDoPassageiroAsync(passageiroId, ct);
+
+    [HttpGet("{id:long}")]
+    public Task<VinculoDto> Obter(long id, CancellationToken ct) => servico.ObterAsync(id, ct);
+
+    [HttpPatch("{id:long}/cancelar")]
+    public Task<VinculoDto> Cancelar(long id, CancellationToken ct) => servico.CancelarAsync(id, ct);
+}
+
+/// <summary>Adendo 19.4: decisões administrativas sobre vínculos. Administrador vem do JWT.</summary>
+[ApiController]
+[Route("api/v1/admin/vinculos")]
+[Authorize(Policy = Politicas.Administrador)]
+public sealed class AdminVinculosController(IAdminVinculoService servico) : ControllerBase
+{
+    [HttpGet]
+    public Task<RotaVan.BuildingBlocks.Common.PaginaResultado<VinculoResumoAdminDto>> Listar(
+        [FromQuery] FiltroVinculosAdmin filtro, CancellationToken ct) => servico.ListarAsync(filtro, ct);
+
+    [HttpGet("{id:long}")]
+    public Task<VinculoDetalheAdminDto> Obter(long id, CancellationToken ct) => servico.ObterAsync(id, ct);
+
+    [HttpPost("{id:long}/aprovar")]
+    public Task<VinculoDetalheAdminDto> Aprovar(long id, CancellationToken ct) => servico.AprovarAsync(id, ct);
+
+    [HttpPost("{id:long}/rejeitar")]
+    public Task<VinculoDetalheAdminDto> Rejeitar(long id, DecisaoVinculoRequest request, CancellationToken ct) =>
+        servico.RejeitarAsync(id, request, ct);
+
+    [HttpPost("{id:long}/encerrar")]
+    public Task<VinculoDetalheAdminDto> Encerrar(long id, DecisaoVinculoRequest request, CancellationToken ct) =>
+        servico.EncerrarAsync(id, request, ct);
+}
+
 /// <summary>RF-08: veículo único do motorista autenticado.</summary>
 [ApiController]
 [Route("api/v1/motorista/veiculo")]

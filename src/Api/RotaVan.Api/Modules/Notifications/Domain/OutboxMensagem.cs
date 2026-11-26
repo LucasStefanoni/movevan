@@ -33,4 +33,8 @@ public static class TiposEvento
     public const string CadastroRejeitado = "CadastroRejeitado";
     public const string ContaSuspensa = "ContaSuspensa";
     public const string ContaReativada = "ContaReativada";
+    public const string VinculoSolicitado = "VinculoSolicitado";
+    public const string VinculoAprovado = "VinculoAprovado";
+    public const string VinculoRejeitado = "VinculoRejeitado";
+    public const string VinculoEncerrado = "VinculoEncerrado";
 }
