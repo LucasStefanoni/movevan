@@ -1,8 +1,19 @@
-# Registro de decisões — RotaVan
+# Registro de decisões — MoveVan
 
 Decisões tomadas durante a implementação que não estavam fechadas na especificação, ou que
 divergem do script SQL de referência. Itens marcados **[confirmar]** precisam de validação do
 dono do produto; **[aprovado]** já foram validados.
+
+## 2026-11-27 — Novo nome: MoveVan
+
+O produto passou a se chamar **MoveVan** (antes RotaVan), por decisão do dono do produto, antes da primeira
+publicação. A troca foi completa: textos, solução, projetos, namespaces, pacote Dart, IDs do app
+(`br.com.movevan.app` no Android, `br.com.movevan.movevan` no iOS), banco (`MoveVan`, `MoveVan_Dev`), login
+`movevan_app`, métricas `movevan.*`, variáveis `MOVEVAN_*` e arquivos de deploy. Consequências:
+- Instalações antigas do app em teste são outro aplicativo (ID diferente): desinstalar o RotaVan do aparelho.
+- Chaves de armazenamento mudaram (`movevan.refresh`, `movevan.tema`, `movevan.admin.refresh`): sessões
+  abertas pedem login de novo.
+- A especificação em `docs/especificacao/` não foi alterada (documento de origem).
 
 ## 2026-11-26 — Revisão com o dono do produto
 
@@ -73,7 +84,7 @@ dono do produto; **[aprovado]** já foram validados.
 - Forwarded headers só da rede do Docker (`Proxy:RedesConfiaveis`), cabeçalhos de segurança, `no-store`,
   corpo máximo 1 MB (413 em ProblemDetails), limite global por usuário/IP (300/min, configurável).
 - `/health/live` e `/health/ready` (SQL Server); bloqueados no Nginx para acesso externo.
-- Comando `migrar` (container de migração com login de DDL); a API roda com `rotavan_app`, que **não** pode
+- Comando `migrar` (container de migração com login de DDL); a API roda com `movevan_app`, que **não** pode
   alterar/apagar auditoria nem fazer DDL (`deploy/sql/usuario-aplicacao.sql`, validado localmente).
 - Logs JSON em produção; o simulador de push não registra mais o texto da mensagem (podia conter nome de criança).
 
@@ -310,7 +321,7 @@ dono do produto; **[aprovado]** já foram validados.
 
 ### Stack e organização
 - .NET 9 (SDK instalado na máquina), EF Core 9, SQL Server 2025 Express local para desenvolvimento.
-- Uma API (`src/Api/RotaVan.Api`) com módulos em pastas `Modules/<Modulo>/{Domain,Application,Infrastructure,Presentation}`,
+- Uma API (`src/Api/MoveVan.Api`) com módulos em pastas `Modules/<Modulo>/{Domain,Application,Infrastructure,Presentation}`,
   conforme seção 7 da especificação. `BuildingBlocks` é um projeto separado.
 - Um único `AppDbContext`: permite gravar operação + auditoria + outbox na mesma transação (adendo 21/22).
 - Os serviços de `Application` usam o `AppDbContext` diretamente, sem camada de repositórios. O adendo
@@ -361,7 +372,7 @@ dono do produto; **[aprovado]** já foram validados.
 - Código de uso único (base64url) enviado por e-mail, válido por `PASSWORD_RESET_MINUTES`; emitir um novo
   invalida os anteriores; a redefinição revoga todas as sessões.
 - Provedor de e-mail ainda não definido (adendo 26.3): em Development as mensagens vão para
-  `src/Api/RotaVan.Api/App_Data/emails`; fora de Development nada é enviado e um erro é registrado em log.
+  `src/Api/MoveVan.Api/App_Data/emails`; fora de Development nada é enviado e um erro é registrado em log.
 
 ### Cadastro e aceite legal
 - Campos do cadastro: tipo, nome, e-mail, CPF, celular e senha. **[aprovado]**
@@ -371,7 +382,7 @@ dono do produto; **[aprovado]** já foram validados.
 - `PATCH /me` altera nome e celular; troca de e-mail/CPF precisa de fluxo de verificação ainda não definido.
 
 ### Administração
-- Administrador inicial: comando `provisionar-admin` (variáveis `ROTAVAN_ADMIN_*`; senha pode ser digitada no
+- Administrador inicial: comando `provisionar-admin` (variáveis `MOVEVAN_ADMIN_*`; senha pode ser digitada no
   console). Só cria se não existir nenhum administrador.
 - Aprovação/rejeição só a partir de PENDENTE; concorrência controlada por `RowVersion` (o segundo recebe 409).
 - Auditoria: trigger `TR_Auditoria_Imutavel` bloqueia UPDATE/DELETE. Em produção, também negar essas

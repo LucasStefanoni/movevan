@@ -1,6 +1,6 @@
 {
-    "name": "rotavan",
-    "short_name": "rotavan",
+    "name": "movevan",
+    "short_name": "movevan",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",

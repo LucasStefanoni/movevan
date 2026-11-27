@@ -23,7 +23,7 @@ class _TelaInicioMotoristaState extends State<TelaInicioMotorista> {
   Widget build(BuildContext context) {
     final perfil = context.servicos.sessao.perfil!;
     return Scaffold(
-      appBar: AppBar(title: const Text('RotaVan · Motorista'), actions: acoesBarra(context)),
+      appBar: AppBar(title: const Text('MoveVan · Motorista'), actions: acoesBarra(context)),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         const _CartaoGps(),
         Secao(titulo: 'Seu código', filhos: [
@@ -48,7 +48,7 @@ class _CartaoGps extends StatelessWidget {
     final ok = await confirmar(
       context,
       titulo: 'Compartilhar localização',
-      mensagem: 'Enquanto o compartilhamento estiver ligado, o RotaVan usa a localização do aparelho — inclusive com a '
+      mensagem: 'Enquanto o compartilhamento estiver ligado, o MoveVan usa a localização do aparelho — inclusive com a '
           'tela bloqueada — para mostrar a van e a previsão de chegada só aos responsáveis que estão aguardando seus '
           'passageiros. Você pode parar a qualquer momento.',
       acao: 'Ligar',

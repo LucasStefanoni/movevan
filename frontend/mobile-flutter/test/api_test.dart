@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:rotavan/core/api.dart';
-import 'package:rotavan/core/modelos.dart';
+import 'package:movevan/core/api.dart';
+import 'package:movevan/core/modelos.dart';
 
 class ArmazenamentoMemoria implements ArmazenamentoTokens {
   ArmazenamentoMemoria([this.refresh]);

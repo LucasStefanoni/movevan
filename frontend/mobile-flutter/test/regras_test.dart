@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:rotavan/core/formatacao.dart';
-import 'package:rotavan/gps/fila_pontos.dart';
+import 'package:movevan/core/formatacao.dart';
+import 'package:movevan/gps/fila_pontos.dart';
 
 PontoCapturado _ponto(int segundos) => PontoCapturado(
       latitude: -23.5 - segundos / 100000,

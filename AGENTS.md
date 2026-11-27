@@ -1,4 +1,4 @@
-# Regras do projeto RotaVan
+# Regras do projeto MoveVan
 
 Fonte de verdade do escopo: `docs/especificacao/especificacao_tecnica_transporte_escolar.pdf`
 (v1.0) e `docs/especificacao/adendo_v2.txt` (seções 19–26). Decisões tomadas durante a
@@ -12,8 +12,8 @@ implementação ficam em `docs/decisoes.md`.
 
 ## Arquitetura
 - Backend: ASP.NET Core 9 / C#, EF Core 9, SQL Server. Monólito modular, uma API REST + SignalR.
-- Módulos em `src/Api/RotaVan.Api/Modules/<Modulo>/{Domain,Application,Infrastructure,Presentation}`.
-- `Domain` não referencia EF Core nem ASP.NET Core (verificado por `tests/RotaVan.ArchitectureTests`).
+- Módulos em `src/Api/MoveVan.Api/Modules/<Modulo>/{Domain,Application,Infrastructure,Presentation}`.
+- `Domain` não referencia EF Core nem ASP.NET Core (verificado por `tests/MoveVan.ArchitectureTests`).
 - Controllers só fazem HTTP; regras de negócio ficam nos serviços de `Application`.
 - Nunca retornar entidades pela API; usar DTOs. Erros sempre em ProblemDetails.
 

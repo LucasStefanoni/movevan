@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'config.dart';
 import 'core/api.dart';
-import 'core/rotavan_api.dart';
+import 'core/movevan_api.dart';
 import 'core/sessao.dart';
 import 'core/tempo_real.dart';
 import 'gps/rastreador.dart';
@@ -16,7 +16,7 @@ Future<void> main() async {
   await carregarMapa(Config.mapsApiKey);
 
   final cliente = ApiClient(baseUrl: Config.apiBaseUrl, armazenamento: ArmazenamentoSeguro());
-  final api = RotaVanApi(cliente);
+  final api = MoveVanApi(cliente);
   final sessao = Sessao(cliente, api);
   final servicos = Servicos(
     sessao: sessao,
@@ -27,6 +27,6 @@ Future<void> main() async {
   );
 
   await servicos.tema.carregar(); // antes do primeiro quadro, para não piscar claro → escuro
-  runApp(RotaVanApp(servicos: servicos));
+  runApp(MoveVanApp(servicos: servicos));
   await sessao.restaurar();
 }

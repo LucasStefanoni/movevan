@@ -33,7 +33,7 @@ Abra `http://localhost:4200`. O `proxy.conf.json` encaminha `/api` e `/hubs` par
 em desenvolvimento. Em produção, o Nginx deve servir o painel e fazer proxy de `/api` no mesmo domínio.
 
 Para ter dados e um administrador locais, rode `deploy/scripts/dev-dados-exemplo.ps1` (com a API no ar). As
-credenciais geradas ficam em `src/Api/RotaVan.Api/App_Data/admin-dev.txt`, fora do git.
+credenciais geradas ficam em `src/Api/MoveVan.Api/App_Data/admin-dev.txt`, fora do git.
 
 ## Testes
 

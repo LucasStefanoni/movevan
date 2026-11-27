@@ -4,7 +4,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { Observable, catchError, finalize, firstValueFrom, map, of, shareReplay, switchMap, tap, throwError } from 'rxjs';
 import { Perfil, TokensResponse } from './modelos';
 
-const CHAVE_REFRESH = 'rotavan.admin.refresh';
+const CHAVE_REFRESH = 'movevan.admin.refresh';
 
 /**
  * Sessão do administrador.

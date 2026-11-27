@@ -17,7 +17,7 @@ import { mensagemDeErro } from '../core/feedback';
       <mat-card class="cartao" appearance="outlined">
         @if (enviando()) { <mat-progress-bar mode="indeterminate" /> }
         <mat-card-header>
-          <mat-card-title>RotaVan · Painel administrativo</mat-card-title>
+          <mat-card-title>MoveVan · Painel administrativo</mat-card-title>
           <mat-card-subtitle>Acesso restrito a administradores</mat-card-subtitle>
         </mat-card-header>
         <mat-card-content>

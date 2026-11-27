@@ -2,9 +2,9 @@
   Teste de restauração no SQL Server local (Windows): faz backup do banco, restaura numa cópia,
   compara contagens das tabelas, aplica o script de usuário da aplicação e confere as permissões
   (auditoria imutável), e remove a cópia. Mesmo procedimento do restaurar.sh, sem Docker.
-    .\teste-restauracao.ps1 [-Servidor .\SQLEXPRESS] [-Banco RotaVan_Dev]
+    .\teste-restauracao.ps1 [-Servidor .\SQLEXPRESS] [-Banco MoveVan_Dev]
 #>
-param([string]$Servidor = '.\SQLEXPRESS', [string]$Banco = 'RotaVan_Dev')
+param([string]$Servidor = '.\SQLEXPRESS', [string]$Banco = 'MoveVan_Dev')
 $ErrorActionPreference = 'Stop'
 $copia = "${Banco}_RestoreTest"
 $cs = "Server=$Servidor;Database=master;Trusted_Connection=True;TrustServerCertificate=True"
@@ -48,15 +48,15 @@ $script = $script.Replace('$(BANCO)', $copia).Replace('$(SENHA_APP)', $senha)
 foreach ($lote in ($script -split '(?m)^\s*GO\s*$') | Where-Object { $_.Trim() }) { Sql $lote $copia | Out-Null }
 
 function NumeroErro($erro) { $e = $erro.Exception; while ($e -and -not ($e -is [System.Data.SqlClient.SqlException])) { $e = $e.InnerException }; if ($e) { $e.Number } }
-$leitura = (Sql "EXECUTE AS LOGIN = 'rotavan_app'; SELECT COUNT(*) AS n FROM dbo.Usuario; REVERT;" $copia).Rows[0].n
+$leitura = (Sql "EXECUTE AS LOGIN = 'movevan_app'; SELECT COUNT(*) AS n FROM dbo.Usuario; REVERT;" $copia).Rows[0].n
 $apagarNegado = $false
-try { Sql "EXECUTE AS LOGIN = 'rotavan_app'; DELETE FROM dbo.Auditoria; REVERT;" $copia | Out-Null } catch { $apagarNegado = (NumeroErro $_) -eq 229 }
+try { Sql "EXECUTE AS LOGIN = 'movevan_app'; DELETE FROM dbo.Auditoria; REVERT;" $copia | Out-Null } catch { $apagarNegado = (NumeroErro $_) -eq 229 }
 $ddlNegado = $false
-try { Sql "EXECUTE AS LOGIN = 'rotavan_app'; CREATE TABLE dbo.Intrusa (Id int); REVERT;" $copia | Out-Null } catch { $ddlNegado = (NumeroErro $_) -in 262, 2760, 229 }
+try { Sql "EXECUTE AS LOGIN = 'movevan_app'; CREATE TABLE dbo.Intrusa (Id int); REVERT;" $copia | Out-Null } catch { $ddlNegado = (NumeroErro $_) -in 262, 2760, 229 }
 Write-Host "   leitura ok ($leitura usuários) | DELETE em Auditoria negado: $apagarNegado | DDL negado: $ddlNegado"
 
 Write-Host "5/5 Limpeza"
-Sql "ALTER DATABASE [$copia] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$copia]; IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'rotavan_app') DROP LOGIN rotavan_app;" | Out-Null
+Sql "ALTER DATABASE [$copia] SET SINGLE_USER WITH ROLLBACK IMMEDIATE; DROP DATABASE [$copia]; IF EXISTS (SELECT 1 FROM sys.server_principals WHERE name = 'movevan_app') DROP LOGIN movevan_app;" | Out-Null
 Remove-Item $arquivo -ErrorAction SilentlyContinue
 
 if ($divergencias -gt 0 -or -not $apagarNegado -or -not $ddlNegado) { Write-Host 'FALHOU' -ForegroundColor Red; exit 1 }

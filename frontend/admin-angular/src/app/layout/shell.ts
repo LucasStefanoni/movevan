@@ -19,7 +19,7 @@ import { AuthService } from '../core/auth';
   template: `
     <mat-sidenav-container class="container">
       <mat-sidenav #menu [mode]="compacto() ? 'over' : 'side'" [opened]="!compacto()" class="menu">
-        <div class="marca">RotaVan <span>Admin</span></div>
+        <div class="marca">MoveVan <span>Admin</span></div>
         <mat-nav-list>
           @for (item of itens; track item.rota) {
             <a mat-list-item [routerLink]="item.rota" routerLinkActive #ativo="routerLinkActive" [activated]="ativo.isActive"

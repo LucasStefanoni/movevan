@@ -219,7 +219,7 @@ class _TelaPassageiroState extends State<TelaPassageiro> {
         content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(troca
               ? 'O vínculo atual continua valendo até a equipe aprovar a troca.'
-              : 'Peça ao motorista o código de 4 dígitos. A equipe RotaVan aprova a solicitação.'),
+              : 'Peça ao motorista o código de 4 dígitos. A equipe MoveVan aprova a solicitação.'),
           const SizedBox(height: 12),
           TextField(
             controller: codigo,
@@ -260,7 +260,7 @@ class _TelaPassageiroState extends State<TelaPassageiro> {
               Text(e.resumo),
               if (e.referencia != null) Text('Referência: ${e.referencia}'),
               const SizedBox(height: 8),
-              MapaRotaVan(destino: LatLng(e.latitude, e.longitude), altura: 180),
+              MapaMoveVan(destino: LatLng(e.latitude, e.longitude), altura: 180),
             ],
     );
   }

@@ -100,7 +100,7 @@ class _TelaAcompanhamentoState extends State<TelaAcompanhamento> {
                 if (a.confirmacaoEsperaSolicitadaEm != null && a.aberto) _perguntaEspera(context),
                 _situacao(context, a),
                 const SizedBox(height: 12),
-                MapaRotaVan(
+                MapaMoveVan(
                   destino: LatLng(a.destinoLatitude, a.destinoLongitude),
                   van: a.motorista?.latitude == null ? null : LatLng(a.motorista!.latitude!, a.motorista!.longitude!),
                   vanDesatualizada: a.motorista?.desatualizada ?? true,

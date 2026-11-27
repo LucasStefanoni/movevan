@@ -48,7 +48,7 @@ class _TelaLoginState extends State<TelaLogin> {
   }
 
   @override
-  Widget build(BuildContext context) => _Moldura(titulo: 'RotaVan', filhos: [
+  Widget build(BuildContext context) => _Moldura(titulo: 'MoveVan', filhos: [
         const SizedBox(height: 24),
         Icon(Icons.directions_bus_filled, size: 64, color: Theme.of(context).colorScheme.primary),
         const SizedBox(height: 8),
@@ -192,7 +192,7 @@ class _TelaCadastroState extends State<TelaCadastro> {
               const SizedBox(height: 8),
               BotaoAcao(texto: 'Criar conta', aoPressionar: () => _cadastrar(docs)),
               const SizedBox(height: 8),
-              Text('Sua conta será analisada pela equipe RotaVan antes de liberar o uso.',
+              Text('Sua conta será analisada pela equipe MoveVan antes de liberar o uso.',
                   textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodySmall),
             ]);
           },

@@ -3,13 +3,13 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../comum.dart';
 
-/// WhatsApp do suporte RotaVan, só dígitos com DDI. Pode ser trocado no build com
+/// WhatsApp do suporte MoveVan, só dígitos com DDI. Pode ser trocado no build com
 /// `--dart-define=SUPORTE_WHATSAPP=55...` sem mudar o código.
 const suporteWhatsApp = String.fromEnvironment('SUPORTE_WHATSAPP', defaultValue: '5511966309382');
 
 /// Link que abre a conversa com o suporte no WhatsApp (app instalado ou WhatsApp Web).
 /// A mensagem inicial é genérica: nenhum dado do usuário vai na URL.
-Uri linkSuporteWhatsApp() => Uri.https('wa.me', '/$suporteWhatsApp', {'text': 'Olá! Preciso de ajuda com o app RotaVan.'});
+Uri linkSuporteWhatsApp() => Uri.https('wa.me', '/$suporteWhatsApp', {'text': 'Olá! Preciso de ajuda com o app MoveVan.'});
 
 /// Ajuda e suporte: acessível logado ou não (quem não consegue entrar também precisa de ajuda).
 class TelaSuporte extends StatelessWidget {

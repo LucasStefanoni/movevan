@@ -8,8 +8,8 @@ import '../config.dart';
 /// Mapa do app: ponto de embarque (destino) e, quando houver, a van. Com [aoMoverDestino], o marcador do destino
 /// pode ser arrastado ou o mapa tocado para reposicionar (RF-07: ajuste no mapa).
 /// Sem chave da Google Maps Platform, mostra as coordenadas em texto (o app continua funcional).
-class MapaRotaVan extends StatefulWidget {
-  const MapaRotaVan({super.key, required this.destino, this.van, this.vanDesatualizada = false, this.aoMoverDestino, this.altura = 280});
+class MapaMoveVan extends StatefulWidget {
+  const MapaMoveVan({super.key, required this.destino, this.van, this.vanDesatualizada = false, this.aoMoverDestino, this.altura = 280});
 
   final LatLng destino;
   final LatLng? van;
@@ -18,7 +18,7 @@ class MapaRotaVan extends StatefulWidget {
   final double altura;
 
   @override
-  State<MapaRotaVan> createState() => _MapaRotaVanState();
+  State<MapaMoveVan> createState() => _MapaMoveVanState();
 }
 
 const _semPontosDeInteresse = '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
@@ -64,7 +64,7 @@ Future<BitmapDescriptor> _desenharIconeVan() async {
   return BitmapDescriptor.bytes(png!.buffer.asUint8List(), width: 40);
 }
 
-class _MapaRotaVanState extends State<MapaRotaVan> {
+class _MapaMoveVanState extends State<MapaMoveVan> {
   GoogleMapController? _controle;
   BitmapDescriptor? _van;
 
@@ -79,7 +79,7 @@ class _MapaRotaVanState extends State<MapaRotaVan> {
   }
 
   @override
-  void didUpdateWidget(MapaRotaVan antigo) {
+  void didUpdateWidget(MapaMoveVan antigo) {
     super.didUpdateWidget(antigo);
     // Acompanha a van enquanto ela se move.
     if (widget.van != null && widget.van != antigo.van) {

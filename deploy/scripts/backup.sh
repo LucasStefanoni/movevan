@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Backup diário do RotaVan (spec 12: "backup diário criptografado fora do VPS; retenção definida").
-# Agendar no VPS (root): 30 3 * * * /opt/rotavan/deploy/scripts/backup.sh >> /var/log/rotavan-backup.log 2>&1
+# Backup diário do MoveVan (spec 12: "backup diário criptografado fora do VPS; retenção definida").
+# Agendar no VPS (root): 30 3 * * * /opt/movevan/deploy/scripts/backup.sh >> /var/log/movevan-backup.log 2>&1
 #
 # 1. BACKUP DATABASE dentro do container (com CHECKSUM; Express não suporta COMPRESSION).
 # 2. Compacta e criptografa com AES-256 (openssl, senha em arquivo só-leitura do root).
@@ -11,11 +11,11 @@ set -a; source .env; set +a
 
 : "${BACKUP_SENHA_ARQUIVO:?}" "${BACKUP_DESTINO_RCLONE:?}" "${BACKUP_RETENCAO_DIAS:=30}"
 data=$(date -u +%Y%m%dT%H%M%SZ)
-nome="rotavan-${data}.bak"
+nome="movevan-${data}.bak"
 
 echo "[$(date -u +%FT%TZ)] iniciando backup ${nome}"
 docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "${SQL_SA_PASSWORD}" -b -Q \
-  "BACKUP DATABASE [RotaVan] TO DISK = N'/var/opt/mssql/backup/${nome}' WITH CHECKSUM, INIT, NAME = N'${nome}'; \
+  "BACKUP DATABASE [MoveVan] TO DISK = N'/var/opt/mssql/backup/${nome}' WITH CHECKSUM, INIT, NAME = N'${nome}'; \
    RESTORE VERIFYONLY FROM DISK = N'/var/opt/mssql/backup/${nome}' WITH CHECKSUM;"
 
 gzip -9 "backups/${nome}"
@@ -29,5 +29,5 @@ rclone copy "backups/${nome}.gz.enc.sha256" "${BACKUP_DESTINO_RCLONE}/"
 rclone delete --min-age "${BACKUP_RETENCAO_DIAS}d" "${BACKUP_DESTINO_RCLONE}/"
 
 # Mantém só as 3 cópias locais mais recentes (a cópia de verdade é a remota).
-ls -1t backups/rotavan-*.gz.enc* 2>/dev/null | tail -n +7 | xargs -r rm -f
+ls -1t backups/movevan-*.gz.enc* 2>/dev/null | tail -n +7 | xargs -r rm -f
 echo "[$(date -u +%FT%TZ)] backup concluído e enviado: ${nome}.gz.enc"

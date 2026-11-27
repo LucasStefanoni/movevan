@@ -2,7 +2,7 @@
 // Ferramenta: k6 (https://k6.io). NÃO foi executado no desenvolvimento (k6 não instalado); rodar contra
 // homologação, nunca contra produção:
 //
-//   k6 run -e API=https://homolog.rotavan.exemplo.com.br -e TOKENS=tokens.json tests/carga/gps-e-acompanhamento.js
+//   k6 run -e API=https://homolog.movevan.exemplo.com.br -e TOKENS=tokens.json tests/carga/gps-e-acompanhamento.js
 //
 // tokens.json: { "motoristas": ["<access token>", ...], "responsaveis": ["<access token>", ...] }
 // gerado por um script de massa de dados em homologação (cada motorista com 20 passageiros vinculados e
@@ -14,7 +14,7 @@ import { Trend } from 'k6/metrics';
 
 const API = __ENV.API;
 const tokens = new SharedArray('tokens', () => [JSON.parse(open(__ENV.TOKENS))])[0];
-const latenciaGps = new Trend('rotavan_latencia_envio_gps', true);
+const latenciaGps = new Trend('movevan_latencia_envio_gps', true);
 
 export const options = {
   scenarios: {
@@ -26,7 +26,7 @@ export const options = {
   },
   thresholds: {
     'http_req_failed': ['rate<0.01'],
-    'rotavan_latencia_envio_gps': ['p(95)<300'],
+    'movevan_latencia_envio_gps': ['p(95)<300'],
     'http_req_duration{cenario:responsavel}': ['p(95)<300'],
   },
 };

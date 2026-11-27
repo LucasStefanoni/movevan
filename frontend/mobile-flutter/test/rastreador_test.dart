@@ -2,10 +2,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/testing.dart';
-import 'package:rotavan/core/api.dart';
-import 'package:rotavan/core/modelos.dart';
-import 'package:rotavan/core/rotavan_api.dart';
-import 'package:rotavan/gps/rastreador.dart';
+import 'package:movevan/core/api.dart';
+import 'package:movevan/core/modelos.dart';
+import 'package:movevan/core/movevan_api.dart';
+import 'package:movevan/gps/rastreador.dart';
 
 import 'api_test.dart' show ArmazenamentoMemoria, json, tokens;
 
@@ -51,7 +51,7 @@ void main() {
     });
     final api = ApiClient(baseUrl: 'http://api', armazenamento: ArmazenamentoMemoria('r'), http: cliente)
       ..definirTokens(Tokens.fromJson(tokens('1')));
-    final rastreador = Rastreador(RotaVanApi(api), geolocator: GeoSemPermissao());
+    final rastreador = Rastreador(MoveVanApi(api), geolocator: GeoSemPermissao());
 
     await rastreador.retomarSeAtivo();
 

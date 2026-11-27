@@ -2,7 +2,7 @@
   Verificação completa antes de commit/deploy (substitui o CI enquanto não há integração com Azure/GitHub):
     1. build do backend tratando avisos como erro
     2. dependências .NET com vulnerabilidade conhecida
-    3. testes unitários, de arquitetura e de integração (SQL Server local; ROTAVAN_TEST_SQLSERVER muda o servidor)
+    3. testes unitários, de arquitetura e de integração (SQL Server local; MOVEVAN_TEST_SQLSERVER muda o servidor)
     4. dependências npm de produção com vulnerabilidade alta/crítica
     5. testes e build de produção do painel Angular
   Uso, na raiz do repositório:  .\deploy\scripts\verificar.ps1   (-SemIntegracao pula os testes que usam SQL Server)

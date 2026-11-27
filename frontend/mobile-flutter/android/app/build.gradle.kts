@@ -13,7 +13,7 @@ plugins {
 }
 
 android {
-    namespace = "br.com.rotavan.rotavan"
+    namespace = "br.com.movevan.movevan"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -23,7 +23,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "br.com.rotavan.app"
+        applicationId = "br.com.movevan.app"
         manifestPlaceholders["MAPS_API_KEY"] = propriedadesLocais.getProperty("MAPS_API_KEY", "")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.

@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 import '../core/api.dart';
-import '../core/rotavan_api.dart';
+import '../core/movevan_api.dart';
 import 'fila_pontos.dart';
 
 enum EstadoRastreador { parado, iniciando, compartilhando, semPermissao, gpsDesligado, erro }
@@ -17,7 +17,7 @@ enum EstadoRastreador { parado, iniciando, compartilhando, semPermissao, gpsDesl
 class Rastreador extends ChangeNotifier {
   Rastreador(this._api, {GeolocatorPlatform? geolocator}) : _geo = geolocator ?? GeolocatorPlatform.instance;
 
-  final RotaVanApi _api;
+  final MoveVanApi _api;
   final GeolocatorPlatform _geo;
   final FilaPontos _fila = FilaPontos();
 
@@ -159,7 +159,7 @@ class Rastreador extends ChangeNotifier {
         distanceFilter: distancia,
         intervalDuration: Duration(seconds: intervaloSegundos),
         foregroundNotificationConfig: const ForegroundNotificationConfig(
-          notificationTitle: 'RotaVan compartilhando sua localização',
+          notificationTitle: 'MoveVan compartilhando sua localização',
           notificationText: 'Os responsáveis em espera acompanham a van. Toque para abrir.',
           enableWakeLock: true,
           setOngoing: true,

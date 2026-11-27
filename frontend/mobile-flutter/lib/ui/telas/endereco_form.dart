@@ -120,7 +120,7 @@ class EnderecoFormState extends State<EnderecoForm> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
-        MapaRotaVan(destino: _ponto, aoMoverDestino: _marcar, altura: 260),
+        MapaMoveVan(destino: _ponto, aoMoverDestino: _marcar, altura: 260),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,

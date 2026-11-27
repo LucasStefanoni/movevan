@@ -1,4 +1,4 @@
-// Contratos da API RotaVan (/api/v1). Datas chegam em UTC (ISO 8601) e são exibidas no horário local.
+// Contratos da API MoveVan (/api/v1). Datas chegam em UTC (ISO 8601) e são exibidas no horário local.
 // Os enums usam os mesmos nomes da API (MAIÚSCULAS) para serialização direta.
 // ignore_for_file: constant_identifier_names
 

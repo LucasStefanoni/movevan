@@ -1,4 +1,4 @@
-# Operação — RotaVan
+# Operação — MoveVan
 
 Roteiro de implantação e operação no VPS (spec 12; adendo 26.3/26.4). **Os artefatos de container
 (`src/Api/Dockerfile`, `frontend/admin-angular/Dockerfile`, `deploy/docker-compose.yml`, `deploy/nginx/`) foram
@@ -17,27 +17,27 @@ Valide tudo em homologação antes de produção.
 ## 2. Primeira implantação
 
 ```bash
-git clone <repositório> /opt/rotavan && cd /opt/rotavan/deploy
+git clone <repositório> /opt/movevan && cd /opt/movevan/deploy
 cp .env.example .env && chmod 600 .env        # preencher segredos fortes
 mkdir -p secrets backups certbot-www
 echo '{}' > secrets/firebase.json              # substituir pela conta de serviço se PUSH_PROVEDOR=Firebase
-# trocar rotavan.exemplo.com.br pelo domínio em nginx/rotavan.conf
+# trocar movevan.exemplo.com.br pelo domínio em nginx/movevan.conf
 ```
 
 1. Certificado TLS (uma vez): `certbot certonly --standalone -d <domínio>` com o Nginx parado; depois a renovação
    usa `--webroot -w deploy/certbot-www` (cron do certbot + `docker compose exec web nginx -s reload`).
 2. `docker compose build && docker compose up -d sqlserver migrador` — cria o banco e aplica as migrations.
 3. Usuário da aplicação com privilégio mínimo (nega alteração/exclusão de auditoria e DDL):
-   `docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SQL_SA_PASSWORD" -v BANCO=RotaVan SENHA_APP="$SQL_APP_PASSWORD" < sql/usuario-aplicacao.sql`
+   `docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$SQL_SA_PASSWORD" -v BANCO=MoveVan SENHA_APP="$SQL_APP_PASSWORD" < sql/usuario-aplicacao.sql`
 4. `docker compose up -d` — sobe API e Nginx.
 5. Administrador inicial (senha digitada no terminal, nunca em arquivo):
-   `docker compose run --rm -e ROTAVAN_ADMIN_NOME=... -e ROTAVAN_ADMIN_EMAIL=... -e ROTAVAN_ADMIN_CPF=... migrador dotnet RotaVan.Api.dll provisionar-admin`
+   `docker compose run --rm -e MOVEVAN_ADMIN_NOME=... -e MOVEVAN_ADMIN_EMAIL=... -e MOVEVAN_ADMIN_CPF=... migrador dotnet MoveVan.Api.dll provisionar-admin`
 6. Publicar os textos finais de Termos de Uso e Política de Privacidade (após revisão jurídica) em `DocumentoLegal`.
 
 ## 3. Deploy de nova versão
 
 ```bash
-cd /opt/rotavan && git pull
+cd /opt/movevan && git pull
 .\deploy\scripts\verificar.ps1      # antes, na máquina de desenvolvimento
 cd deploy && VERSAO=$(git rev-parse --short HEAD) docker compose build
 VERSAO=$(git rev-parse --short HEAD) docker compose up -d   # migrador roda antes da API
@@ -52,11 +52,11 @@ Rollback: `VERSAO=<anterior> docker compose up -d api web` (a migração não é
   compacta, criptografa com AES-256 (senha em `BACKUP_SENHA_ARQUIVO`, `chmod 400`), envia com `rclone` para fora
   do VPS e apaga cópias remotas com mais de `BACKUP_RETENCAO_DIAS`.
 - **Guarde a senha do backup fora do VPS** (cofre de senhas). Sem ela os backups são irrecuperáveis.
-- Teste de restauração **mensal**: `deploy/scripts/restaurar.sh <arquivo>` restaura em `RotaVan_RestoreTest`
+- Teste de restauração **mensal**: `deploy/scripts/restaurar.sh <arquivo>` restaura em `MoveVan_RestoreTest`
   e mostra contagens; depois `DROP DATABASE`. Registre data e resultado.
 - O mesmo procedimento foi validado localmente com `deploy/scripts/teste-restauracao.ps1` (SQL Server Express no
   Windows): backup, restauração, contagem igual nas 21 tabelas e permissões do usuário da aplicação.
-- Recuperação da produção: `docker compose stop api`, `restaurar.sh <arquivo> RotaVan`, `docker compose start api`.
+- Recuperação da produção: `docker compose stop api`, `restaurar.sh <arquivo> MoveVan`, `docker compose start api`.
 
 ## 5. Monitoramento
 
@@ -68,9 +68,9 @@ Rollback: `VERSAO=<anterior> docker compose up -d api web` (a migração não é
 | Logs | JSON no stdout (`docker compose logs api`), com `CorrelationId`; sem senhas, tokens ou mensagens com nomes de crianças |
 | Filas | Painel → Painel: eventos e notificações pendentes/com falha (`GET /admin/monitoramento`) |
 
-Métricas de negócio (meter `RotaVan`): `rotavan.gps.pontos{resultado}`, `rotavan.eta.calculos{resultado}`,
-`rotavan.alertas_chegada{limiar}`, `rotavan.notificacoes.entregas{resultado}`, `rotavan.outbox.falhas{definitiva}`,
-`rotavan.limpeza_gps.execucoes{resultado}`, `rotavan.limpeza_gps.excluidas`, `rotavan.signalr.conexoes`.
+Métricas de negócio (meter `MoveVan`): `movevan.gps.pontos{resultado}`, `movevan.eta.calculos{resultado}`,
+`movevan.alertas_chegada{limiar}`, `movevan.notificacoes.entregas{resultado}`, `movevan.outbox.falhas{definitiva}`,
+`movevan.limpeza_gps.execucoes{resultado}`, `movevan.limpeza_gps.excluidas`, `movevan.signalr.conexoes`.
 Alertas sugeridos: `outbox.falhas{definitiva=true} > 0`; `limpeza_gps.execucoes{resultado=falha}`; taxa de
 `gps.pontos` descartados > 20%; `eta.calculos{resultado=indisponivel}` alto com GPS ativo (cota/chave do Google);
 5xx > 1%; disco > 80%.

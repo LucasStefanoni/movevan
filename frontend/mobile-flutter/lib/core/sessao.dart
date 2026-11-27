@@ -3,11 +3,11 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'api.dart';
 import 'modelos.dart';
-import 'rotavan_api.dart';
+import 'movevan_api.dart';
 
 /// Refresh token no armazenamento seguro do sistema (Keystore no Android, Keychain no iOS — spec 9).
 class ArmazenamentoSeguro implements ArmazenamentoTokens {
-  static const _chave = 'rotavan.refresh';
+  static const _chave = 'movevan.refresh';
   final _storage = const FlutterSecureStorage();
 
   @override
@@ -31,7 +31,7 @@ class Sessao extends ChangeNotifier {
   }
 
   final ApiClient _cliente;
-  final RotaVanApi api;
+  final MoveVanApi api;
 
   EstadoSessao _estado = EstadoSessao.carregando;
   Perfil? _perfil;

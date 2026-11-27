@@ -4,7 +4,7 @@
     {
       "name": "api",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/Api/RotaVan.Api", "--launch-profile", "http"],
+      "runtimeArgs": ["run", "--project", "src/Api/MoveVan.Api", "--launch-profile", "http"],
       "port": 5053
     },
     {

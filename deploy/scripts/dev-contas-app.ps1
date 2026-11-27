@@ -1,12 +1,12 @@
 ﻿<#
   SOMENTE DESENVOLVIMENTO. Cria (ou reaproveita) um responsável e um motorista aprovados para testar o app,
-  gravando as credenciais em src/Api/RotaVan.Api/App_Data/contas-app-dev.txt (fora do git).
+  gravando as credenciais em src/Api/MoveVan.Api/App_Data/contas-app-dev.txt (fora do git).
   Requer a API em http://localhost:5053 e o administrador de dev-dados-exemplo.ps1.
 #>
 param([string]$Api = 'http://localhost:5053')
 $ErrorActionPreference = 'Stop'
 $raiz = Resolve-Path "$PSScriptRoot\..\.."
-$appData = Join-Path $raiz 'src\Api\RotaVan.Api\App_Data'
+$appData = Join-Path $raiz 'src\Api\MoveVan.Api\App_Data'
 $arquivo = Join-Path $appData 'contas-app-dev.txt'
 if (Test-Path $arquivo) { "Contas já existem em $arquivo"; return }
 
@@ -27,7 +27,7 @@ $docs = @((Invoke-RestMethod "$Api/api/v1/legal/documentos-vigentes").id)
 
 $linhas = @()
 foreach ($c in @(@{ tipo = 'RESPONSAVEL'; nome = 'Fernanda Teste' }, @{ tipo = 'MOTORISTA'; nome = 'Jorge Motorista' })) {
-    $email = "$($c.tipo.ToLower()).app@rotavan.dev"
+    $email = "$($c.tipo.ToLower()).app@movevan.dev"
     $senha = 'App' + (-join ((48..57) + (97..122) | Get-Random -Count 10 | ForEach-Object { [char]$_ })) + '7'
     $r = Post '/auth/register' @{ tipoUsuario = $c.tipo; nomeCompleto = $c.nome; email = $email; cpf = Novo-Cpf
         telefone = "119$(Get-Random -Minimum 10000000 -Maximum 99999999)"; senha = $senha; documentosAceitos = $docs }

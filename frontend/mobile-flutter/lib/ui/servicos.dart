@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/rotavan_api.dart';
+import '../core/movevan_api.dart';
 import '../core/sessao.dart';
 import '../core/tempo_real.dart';
 import '../gps/rastreador.dart';
@@ -13,7 +13,7 @@ class Servicos {
 
   final Sessao sessao;
   final PreferenciaTema tema;
-  final RotaVanApi api;
+  final MoveVanApi api;
   final Rastreador rastreador;
   final TempoReal tempoReal;
 

@@ -1,10 +1,10 @@
-# RotaVan em um VPS (spec 12): SQL Server + migração + API + Nginx com o painel.
+# MoveVan em um VPS (spec 12): SQL Server + migração + API + Nginx com o painel.
 # Uso (na pasta deploy/, com .env preenchido a partir de .env.example):
 #   docker compose build
 #   docker compose up -d
 # O banco NÃO expõe porta para fora; só a rede interna fala com ele.
 
-name: rotavan
+name: movevan
 
 services:
   sqlserver:
@@ -28,11 +28,11 @@ services:
 
   # Aplica as migrations com um login de DDL e termina. Roda a cada deploy, antes da API.
   migrador:
-    image: rotavan-api:${VERSAO:-latest}
+    image: movevan-api:${VERSAO:-latest}
     build: { context: .., dockerfile: src/Api/Dockerfile }
-    command: ["dotnet", "RotaVan.Api.dll", "migrar"]
+    command: ["dotnet", "MoveVan.Api.dll", "migrar"]
     environment:
-      ConnectionStrings__RotaVan: "Server=sqlserver;Database=RotaVan;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      ConnectionStrings__MoveVan: "Server=sqlserver;Database=MoveVan;User Id=sa;Password=${SQL_SA_PASSWORD};TrustServerCertificate=True;Encrypt=True"
       Jwt__SigningKey: ${JWT_SIGNING_KEY:?defina JWT_SIGNING_KEY}
       Notificacoes__Worker__Habilitado: "false"
       Acompanhamento__Worker__Habilitado: "false"
@@ -43,10 +43,10 @@ services:
     restart: "no"
 
   api:
-    image: rotavan-api:${VERSAO:-latest}
+    image: movevan-api:${VERSAO:-latest}
     environment:
       # Login da aplicação com privilégio mínimo (deploy/sql/usuario-aplicacao.sql): sem DDL, sem alterar auditoria.
-      ConnectionStrings__RotaVan: "Server=sqlserver;Database=RotaVan;User Id=rotavan_app;Password=${SQL_APP_PASSWORD:?defina SQL_APP_PASSWORD};TrustServerCertificate=True;Encrypt=True"
+      ConnectionStrings__MoveVan: "Server=sqlserver;Database=MoveVan;User Id=movevan_app;Password=${SQL_APP_PASSWORD:?defina SQL_APP_PASSWORD};TrustServerCertificate=True;Encrypt=True"
       Jwt__SigningKey: ${JWT_SIGNING_KEY}
       AllowedHosts: ${DOMINIO:?defina DOMINIO}
       Eta__Provedor: ${ETA_PROVEDOR:-Indisponivel}
@@ -64,7 +64,7 @@ services:
     restart: unless-stopped
 
   web:
-    image: rotavan-web:${VERSAO:-latest}
+    image: movevan-web:${VERSAO:-latest}
     build: { context: .., dockerfile: frontend/admin-angular/Dockerfile }
     ports:
       - "80:80"

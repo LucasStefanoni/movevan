@@ -1,25 +1,25 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
-import 'package:rotavan/core/api.dart';
-import 'package:rotavan/core/rotavan_api.dart';
-import 'package:rotavan/core/sessao.dart';
-import 'package:rotavan/core/tempo_real.dart';
-import 'package:rotavan/gps/rastreador.dart';
+import 'package:movevan/core/api.dart';
+import 'package:movevan/core/movevan_api.dart';
+import 'package:movevan/core/sessao.dart';
+import 'package:movevan/core/tempo_real.dart';
+import 'package:movevan/gps/rastreador.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:rotavan/ui/app.dart';
-import 'package:rotavan/ui/comum.dart';
-import 'package:rotavan/ui/telas/suporte.dart';
-import 'package:rotavan/ui/tema.dart';
-import 'package:rotavan/mapa/mapa.dart' show estiloMapa;
+import 'package:movevan/ui/app.dart';
+import 'package:movevan/ui/comum.dart';
+import 'package:movevan/ui/telas/suporte.dart';
+import 'package:movevan/ui/tema.dart';
+import 'package:movevan/mapa/mapa.dart' show estiloMapa;
 import 'dart:convert' show jsonDecode;
-import 'package:rotavan/ui/servicos.dart';
+import 'package:movevan/ui/servicos.dart';
 
 import 'api_test.dart' show ArmazenamentoMemoria, json, tokens;
 
 Servicos _servicos(Future<http.Response> Function(http.Request) servidor, {String? refresh, PreferenciaTema? tema}) {
   final cliente = ApiClient(baseUrl: 'http://api', armazenamento: ArmazenamentoMemoria(refresh), http: MockClient(servidor));
-  final api = RotaVanApi(cliente);
+  final api = MoveVanApi(cliente);
   final sessao = Sessao(cliente, api);
   return Servicos(sessao: sessao, api: api, rastreador: Rastreador(api), tempoReal: TempoReal(() => sessao.accessToken), tema: tema);
 }
@@ -31,7 +31,7 @@ void main() {
       chamadas++;
       return json({}, 401);
     });
-    await tester.pumpWidget(RotaVanApp(servicos: s));
+    await tester.pumpWidget(MoveVanApp(servicos: s));
     await s.sessao.restaurar();
     await tester.pumpAndSettle();
 
@@ -61,7 +61,7 @@ void main() {
           _ => json({}, 404),
         }, refresh: 'refresh-salvo');
 
-    await tester.pumpWidget(RotaVanApp(servicos: s));
+    await tester.pumpWidget(MoveVanApp(servicos: s));
     await s.sessao.restaurar();
     await tester.pumpAndSettle();
 
@@ -72,7 +72,7 @@ void main() {
 
   testWidgets('senha começa oculta e o olho mostra/oculta o texto', (tester) async {
     final s = _servicos((r) async => json({}, 401));
-    await tester.pumpWidget(RotaVanApp(servicos: s));
+    await tester.pumpWidget(MoveVanApp(servicos: s));
     await s.sessao.restaurar();
     await tester.pumpAndSettle();
 
@@ -88,7 +88,7 @@ void main() {
 
   testWidgets('sem login, "Fale conosco" abre a tela de suporte', (tester) async {
     final s = _servicos((r) async => json({}, 401));
-    await tester.pumpWidget(RotaVanApp(servicos: s));
+    await tester.pumpWidget(MoveVanApp(servicos: s));
     await s.sessao.restaurar();
     await tester.pumpAndSettle();
 
@@ -104,7 +104,7 @@ void main() {
   testWidgets('lua liga o modo escuro, sol volta ao claro, e a escolha é gravada', (tester) async {
     final armazenamento = ArmazenamentoTemaMemoria();
     final s = _servicos((r) async => json({}, 401), tema: PreferenciaTema(armazenamento));
-    await tester.pumpWidget(RotaVanApp(servicos: s));
+    await tester.pumpWidget(MoveVanApp(servicos: s));
     await s.sessao.restaurar();
     await tester.pumpAndSettle();
 
@@ -143,6 +143,6 @@ void main() {
   test('link do suporte vai para o WhatsApp sem dados do usuário', () {
     final link = linkSuporteWhatsApp();
     expect(link.toString(), startsWith('https://wa.me/5511966309382?text='));
-    expect(link.queryParameters['text'], 'Olá! Preciso de ajuda com o app RotaVan.');
+    expect(link.queryParameters['text'], 'Olá! Preciso de ajuda com o app MoveVan.');
   });
 }

@@ -14,16 +14,16 @@ import 'telas/responsavel.dart';
 
 /// Um único app com modos por perfil (spec 2): RESPONSAVEL e MOTORISTA. A rota inicial depende do perfil e da
 /// situação do cadastro; quem não está aprovado vê só a tela de situação, notificações e privacidade (RN-01).
-class RotaVanApp extends StatefulWidget {
-  const RotaVanApp({super.key, required this.servicos});
+class MoveVanApp extends StatefulWidget {
+  const MoveVanApp({super.key, required this.servicos});
 
   final Servicos servicos;
 
   @override
-  State<RotaVanApp> createState() => _RotaVanAppState();
+  State<MoveVanApp> createState() => _MoveVanAppState();
 }
 
-class _RotaVanAppState extends State<RotaVanApp> {
+class _MoveVanAppState extends State<MoveVanApp> {
   late final GoRouter _rotas = criarRotas(widget.servicos.sessao);
 
   @override
@@ -56,7 +56,7 @@ class _RotaVanAppState extends State<RotaVanApp> {
         child: ListenableBuilder(
           listenable: widget.servicos.tema,
           builder: (context, _) => MaterialApp.router(
-            title: 'RotaVan',
+            title: 'MoveVan',
             debugShowCheckedModeBanner: false,
             theme: temaClaro,
             darkTheme: temaEscuro,

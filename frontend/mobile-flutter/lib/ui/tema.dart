@@ -16,7 +16,7 @@ abstract class ArmazenamentoTema {
 
 /// Usa o mesmo armazenamento seguro do token (evita mais um pacote só para uma preferência).
 class ArmazenamentoTemaAparelho implements ArmazenamentoTema {
-  static const _chave = 'rotavan.tema';
+  static const _chave = 'movevan.tema';
   final _storage = const FlutterSecureStorage();
 
   @override

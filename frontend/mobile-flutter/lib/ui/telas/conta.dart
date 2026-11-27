@@ -81,7 +81,7 @@ class TelaConta extends StatelessWidget {
             ListTile(
               leading: const Icon(Icons.support_agent),
               title: const Text('Ajuda e suporte'),
-              subtitle: const Text('Fale com a equipe RotaVan pelo WhatsApp'),
+              subtitle: const Text('Fale com a equipe MoveVan pelo WhatsApp'),
               onTap: () => context.push('/suporte'),
             ),
             const SizedBox(height: 16),
@@ -208,7 +208,7 @@ class _TelaPrivacidadeState extends State<TelaPrivacidade> {
         appBar: AppBar(title: const Text('Privacidade e meus dados')),
         body: ListView(padding: const EdgeInsets.all(16), children: [
           Secao(titulo: 'Seus dados', filhos: [
-            const Text('Veja tudo o que o RotaVan guarda sobre você e seus passageiros.'),
+            const Text('Veja tudo o que o MoveVan guarda sobre você e seus passageiros.'),
             const SizedBox(height: 12),
             BotaoAcao(texto: 'Ver e copiar meus dados', icone: Icons.download, secundario: true, aoPressionar: _exportar),
           ]),

@@ -1,4 +1,4 @@
-# RotaVan — Plataforma de Acompanhamento de Transporte Escolar
+# MoveVan — Plataforma de Acompanhamento de Transporte Escolar
 
 Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e app Flutter
 (responsável e motorista).
@@ -27,7 +27,7 @@ Monorepo do MVP: API ASP.NET Core (monólito modular), painel Angular (admin) e 
 
 ```
 src/
-  Api/RotaVan.Api/
+  Api/MoveVan.Api/
     Modules/
       Identity/        usuários, sessões, JWT, recuperação de senha
       SchoolTransport/ motorista e código de 4 dígitos (passageiros, vínculos… nas próximas fases)
@@ -35,11 +35,11 @@ src/
       Legal/           documentos legais versionados e aceites
       Notifications/   outbox
     Infrastructure/    DbContext, migrations, wiring HTTP
-  BuildingBlocks/RotaVan.BuildingBlocks/  erros, CPF/e-mail, usuário atual, correlation ID
+  BuildingBlocks/MoveVan.BuildingBlocks/  erros, CPF/e-mail, usuário atual, correlation ID
 tests/
-  RotaVan.UnitTests/          regras de domínio e validações
-  RotaVan.IntegrationTests/   API + SQL Server real (banco temporário por execução)
-  RotaVan.ArchitectureTests/  dependências entre camadas
+  MoveVan.UnitTests/          regras de domínio e validações
+  MoveVan.IntegrationTests/   API + SQL Server real (banco temporário por execução)
+  MoveVan.ArchitectureTests/  dependências entre camadas
 frontend/admin-angular     painel administrativo (Angular 21)
 frontend/mobile-flutter    app do responsável e do motorista (Flutter 3.50)
 docs/, deploy/
@@ -54,14 +54,14 @@ dotnet tool restore
 ```
 
 ```powershell
-dotnet user-secrets set "Jwt:SigningKey" "<chave aleatória com 32+ caracteres>" --project src/Api/RotaVan.Api
+dotnet user-secrets set "Jwt:SigningKey" "<chave aleatória com 32+ caracteres>" --project src/Api/MoveVan.Api
 ```
 
 ```powershell
-dotnet run --project src/Api/RotaVan.Api --launch-profile http
+dotnet run --project src/Api/MoveVan.Api --launch-profile http
 ```
 
-Em Development a API aplica as migrations no banco `RotaVan_Dev` e publica documentos legais de rascunho.
+Em Development a API aplica as migrations no banco `MoveVan_Dev` e publica documentos legais de rascunho.
 OpenAPI: `http://localhost:5053/openapi/v1.json`.
 
 ### Administrador inicial
@@ -69,15 +69,15 @@ OpenAPI: `http://localhost:5053/openapi/v1.json`.
 Nunca por cadastro público nem com credencial versionada:
 
 ```powershell
-$env:ROTAVAN_ADMIN_NOME="Nome"; $env:ROTAVAN_ADMIN_EMAIL="admin@exemplo.com"; $env:ROTAVAN_ADMIN_CPF="<cpf>"; dotnet run --project src/Api/RotaVan.Api -- provisionar-admin
+$env:MOVEVAN_ADMIN_NOME="Nome"; $env:MOVEVAN_ADMIN_EMAIL="admin@exemplo.com"; $env:MOVEVAN_ADMIN_CPF="<cpf>"; dotnet run --project src/Api/MoveVan.Api -- provisionar-admin
 ```
 
-A senha é pedida no console (ou lida de `ROTAVAN_ADMIN_SENHA`).
+A senha é pedida no console (ou lida de `MOVEVAN_ADMIN_SENHA`).
 
 ### Migrations
 
 ```powershell
-dotnet ef migrations add <Nome> -p src/Api/RotaVan.Api -o Infrastructure/Persistence/Migrations
+dotnet ef migrations add <Nome> -p src/Api/MoveVan.Api -o Infrastructure/Persistence/Migrations
 ```
 
 ## Testes
@@ -94,8 +94,8 @@ Só os testes do backend:
 dotnet test
 ```
 
-Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLEXPRESS`
-(outro servidor: variável `ROTAVAN_TEST_SQLSERVER`).
+Os testes de integração criam e apagam um banco `MoveVan_IT_<guid>` em `.\SQLEXPRESS`
+(outro servidor: variável `MOVEVAN_TEST_SQLSERVER`).
 
 ## Endpoints da Fase 1 (`/api/v1`)
 
@@ -167,19 +167,19 @@ Os testes de integração criam e apagam um banco `RotaVan_IT_<guid>` em `.\SQLE
 Em desenvolvimento, ETA e push usam simuladores. Para usar os serviços reais (nunca versione as chaves):
 
 ```powershell
-dotnet user-secrets set "Eta:Provedor" "GoogleRoutes" --project src/Api/RotaVan.Api
+dotnet user-secrets set "Eta:Provedor" "GoogleRoutes" --project src/Api/MoveVan.Api
 ```
 
 ```powershell
-dotnet user-secrets set "Eta:GoogleRoutes:ApiKey" "<chave>" --project src/Api/RotaVan.Api
+dotnet user-secrets set "Eta:GoogleRoutes:ApiKey" "<chave>" --project src/Api/MoveVan.Api
 ```
 
 ```powershell
-dotnet user-secrets set "Notificacoes:Push:Provedor" "Firebase" --project src/Api/RotaVan.Api
+dotnet user-secrets set "Notificacoes:Push:Provedor" "Firebase" --project src/Api/MoveVan.Api
 ```
 
 ```powershell
-dotnet user-secrets set "Notificacoes:Firebase:CredenciaisArquivo" "C:\caminho\fora\do\repo\firebase.json" --project src/Api/RotaVan.Api
+dotnet user-secrets set "Notificacoes:Firebase:CredenciaisArquivo" "C:\caminho\fora\do\repo\firebase.json" --project src/Api/MoveVan.Api
 ```
 
 Em produção, o simulador é recusado na inicialização; sem provedor configurado, o ETA fica indisponível e o push desligado.

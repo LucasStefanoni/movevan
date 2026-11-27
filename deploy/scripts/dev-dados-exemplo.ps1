@@ -1,13 +1,13 @@
 ﻿<#
   SOMENTE DESENVOLVIMENTO. Cria dados de exemplo no banco local via API (que precisa estar rodando em
   http://localhost:5053) e um administrador de desenvolvimento, se ainda não existir.
-  A senha do administrador é gerada aleatoriamente e gravada em src/Api/RotaVan.Api/App_Data/admin-dev.txt
+  A senha do administrador é gerada aleatoriamente e gravada em src/Api/MoveVan.Api/App_Data/admin-dev.txt
   (pasta ignorada pelo git). Nunca use em produção.
 #>
 param([string]$Api = 'http://localhost:5053')
 $ErrorActionPreference = 'Stop'
 $raiz = Resolve-Path "$PSScriptRoot\..\.."
-$appData = Join-Path $raiz 'src\Api\RotaVan.Api\App_Data'
+$appData = Join-Path $raiz 'src\Api\MoveVan.Api\App_Data'
 $arquivoAdmin = Join-Path $appData 'admin-dev.txt'
 
 function Novo-Cpf {
@@ -30,18 +30,18 @@ function Login($email, $senha) { (Post '/api/v1/auth/login' @{ email = $email; s
 New-Item -ItemType Directory -Force $appData | Out-Null
 if (-not (Test-Path $arquivoAdmin)) {
     $senhaAdmin = Nova-Senha
-    $env:ROTAVAN_ADMIN_NOME = 'Administrador Dev'; $env:ROTAVAN_ADMIN_EMAIL = 'admin@rotavan.dev'
-    $env:ROTAVAN_ADMIN_CPF = Novo-Cpf; $env:ROTAVAN_ADMIN_SENHA = $senhaAdmin
-    dotnet run --project (Join-Path $raiz 'src\Api\RotaVan.Api') --no-build -- provisionar-admin | Out-Host
-    Remove-Item Env:ROTAVAN_ADMIN_SENHA
-    "email=admin@rotavan.dev`nsenha=$senhaAdmin" | Set-Content -Encoding utf8 $arquivoAdmin
+    $env:MOVEVAN_ADMIN_NOME = 'Administrador Dev'; $env:MOVEVAN_ADMIN_EMAIL = 'admin@movevan.dev'
+    $env:MOVEVAN_ADMIN_CPF = Novo-Cpf; $env:MOVEVAN_ADMIN_SENHA = $senhaAdmin
+    dotnet run --project (Join-Path $raiz 'src\Api\MoveVan.Api') --no-build -- provisionar-admin | Out-Host
+    Remove-Item Env:MOVEVAN_ADMIN_SENHA
+    "email=admin@movevan.dev`nsenha=$senhaAdmin" | Set-Content -Encoding utf8 $arquivoAdmin
 }
 $cred = Get-Content $arquivoAdmin | ConvertFrom-StringData
 $admin = Login $cred.email $cred.senha
 $docs = (Invoke-RestMethod "$Api/api/v1/legal/documentos-vigentes").id
 
 function Registrar($tipo, $nome) {
-    $senha = Nova-Senha; $email = "$($tipo.ToLower()).$(Get-Random -Maximum 99999)@rotavan.dev"
+    $senha = Nova-Senha; $email = "$($tipo.ToLower()).$(Get-Random -Maximum 99999)@movevan.dev"
     $r = Post '/api/v1/auth/register' @{ tipoUsuario = $tipo; nomeCompleto = $nome; email = $email; cpf = Novo-Cpf
         telefone = "119$(Get-Random -Minimum 10000000 -Maximum 99999999)"; senha = $senha; documentosAceitos = @($docs) }
     [pscustomobject]@{ Id = $r.id; Email = $email; Senha = $senha }

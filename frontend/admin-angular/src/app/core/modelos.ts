@@ -1,4 +1,4 @@
-// Contratos da API RotaVan (/api/v1). Espelham os DTOs do backend; datas chegam em UTC (ISO 8601).
+// Contratos da API MoveVan (/api/v1). Espelham os DTOs do backend; datas chegam em UTC (ISO 8601).
 
 export type TipoUsuario = 'RESPONSAVEL' | 'MOTORISTA' | 'ADMINISTRADOR';
 export type StatusCadastro = 'PENDENTE' | 'APROVADO' | 'REJEITADO' | 'BLOQUEADO' | 'DESATIVADO';

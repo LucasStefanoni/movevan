@@ -1,4 +1,4 @@
-﻿# RotaVan — app (responsável e motorista)
+﻿# MoveVan — app (responsável e motorista)
 
 App Flutter único para os perfis RESPONSAVEL e MOTORISTA. Administração fica no painel Angular.
 
@@ -47,7 +47,7 @@ Contas de teste aprovadas (só desenvolvimento, com a API no ar):
 ..\..\deploy\scripts\dev-contas-app.ps1
 ```
 
-As credenciais ficam em `src/Api/RotaVan.Api/App_Data/contas-app-dev.txt` (fora do git).
+As credenciais ficam em `src/Api/MoveVan.Api/App_Data/contas-app-dev.txt` (fora do git).
 
 ## Testes
 

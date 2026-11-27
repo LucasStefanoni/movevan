@@ -61,7 +61,7 @@ describe('AuthService e authInterceptor', () => {
   afterEach(() => backend.verify());
 
   function entrarComoAdmin(): void {
-    auth.login('admin@rotavan.test', 'Senha12345').subscribe();
+    auth.login('admin@movevan.test', 'Senha12345').subscribe();
     backend.expectOne('/api/v1/auth/login').flush(tokens());
     backend.expectOne('/api/v1/me').flush({ id: 1, nomeCompleto: 'Admin' });
   }
@@ -70,13 +70,13 @@ describe('AuthService e authInterceptor', () => {
     entrarComoAdmin();
     expect(auth.accessToken()).toBe('access-1');
     expect(auth.perfil()?.nomeCompleto).toBe('Admin');
-    expect(sessionStorage.getItem('rotavan.admin.refresh')).toBe('refresh-1');
+    expect(sessionStorage.getItem('movevan.admin.refresh')).toBe('refresh-1');
     expect(localStorage.length).toBe(0);
   });
 
   it('recusa quem não é administrador e encerra a sessão criada no servidor', () => {
     let erro: unknown;
-    auth.login('pai@rotavan.test', 'Senha12345').subscribe({ error: (e: unknown) => (erro = e) });
+    auth.login('pai@movevan.test', 'Senha12345').subscribe({ error: (e: unknown) => (erro = e) });
     backend.expectOne('/api/v1/auth/login').flush(tokens('RESPONSAVEL'));
     const logout = backend.expectOne('/api/v1/auth/logout');
     expect(logout.request.headers.get('Authorization')).toBe('Bearer access-1');
@@ -84,7 +84,7 @@ describe('AuthService e authInterceptor', () => {
 
     expect(erro).toBeInstanceOf(AcessoNegadoPainelError);
     expect(auth.accessToken()).toBeNull();
-    expect(sessionStorage.getItem('rotavan.admin.refresh')).toBeNull();
+    expect(sessionStorage.getItem('movevan.admin.refresh')).toBeNull();
   });
 
   it('anexa o Bearer só às chamadas da API', () => {
@@ -115,7 +115,7 @@ describe('AuthService e authInterceptor', () => {
       r.flush({ ok: true });
     });
     expect(respostas).toHaveLength(2);
-    expect(sessionStorage.getItem('rotavan.admin.refresh')).toBe('refresh-2');
+    expect(sessionStorage.getItem('movevan.admin.refresh')).toBe('refresh-2');
   });
 
   it('se a renovação falha, limpa a sessão e volta ao login', () => {
@@ -127,20 +127,20 @@ describe('AuthService e authInterceptor', () => {
 
     expect(status).toBe(401);
     expect(auth.accessToken()).toBeNull();
-    expect(sessionStorage.getItem('rotavan.admin.refresh')).toBeNull();
+    expect(sessionStorage.getItem('movevan.admin.refresh')).toBeNull();
     expect(router.navigate).toHaveBeenCalledWith(['/login'], { queryParams: { expirada: 1 } });
   });
 
   it('não tenta renovar quando o próprio login falha', () => {
     let status = 0;
-    auth.login('admin@rotavan.test', 'errada').subscribe({ error: (e: HttpErrorResponse) => (status = e.status) });
+    auth.login('admin@movevan.test', 'errada').subscribe({ error: (e: HttpErrorResponse) => (status = e.status) });
     backend.expectOne('/api/v1/auth/login').flush({ detail: 'Credenciais inválidas.' }, { status: 401, statusText: 'Unauthorized' });
     backend.expectNone('/api/v1/auth/refresh');
     expect(status).toBe(401);
   });
 
   it('restaura a sessão a partir do refresh da aba (recarregar a página)', async () => {
-    sessionStorage.setItem('rotavan.admin.refresh', 'refresh-salvo');
+    sessionStorage.setItem('movevan.admin.refresh', 'refresh-salvo');
     const promessa = auth.garantirSessao();
     backend.expectOne('/api/v1/auth/refresh').flush(tokens('ADMINISTRADOR', '3'));
     await Promise.resolve();
