@@ -74,10 +74,9 @@ class Rastreador extends ChangeNotifier {
       _fila.limpar();
       _ultimaCapturaUtc = null;
       _intervaloMinimo = Duration(seconds: sessao.intervaloEnvioSegundos) - const Duration(milliseconds: 500);
-      _assinatura = _geo.getPositionStream(locationSettings: configuracaoCaptura(sessao.intervaloEnvioSegundos)).listen(_aoCapturar, onError: (Object e) {
-        mensagem = 'Falha no GPS: $e';
-        notifyListeners();
-      });
+      _intervaloEnvio = Duration(seconds: sessao.intervaloEnvioSegundos);
+      _ultimoSinalUtc = null;
+      _assinatura = _geo.getPositionStream(locationSettings: configuracaoCaptura(sessao.intervaloEnvioSegundos)).listen(_aoCapturar, onError: _aoFalharGps);
       _envio = Timer.periodic(Duration(seconds: sessao.intervaloEnvioSegundos), (_) => enviarPendentes());
       _definir(EstadoRastreador.compartilhando);
     } on ApiException catch (e) {
@@ -102,7 +101,23 @@ class Rastreador extends ChangeNotifier {
     _definir(EstadoRastreador.parado, mensagem);
   }
 
+  static const _prefixoFalhaGps = 'Falha no GPS';
+  Duration _intervaloEnvio = const Duration(seconds: 10);
+  DateTime? _ultimoSinalUtc;
+
+  /// Erro do sensor só vira aviso se as posições pararam de chegar (mais de 2 intervalos sem sinal).
+  /// Soluços isolados (ex.: tempo esgotado entre duas leituras) não são acionáveis e só assustariam o motorista.
+  void _aoFalharGps(Object e) {
+    final ultimo = _ultimoSinalUtc;
+    if (ultimo != null && DateTime.now().toUtc().difference(ultimo) < _intervaloEnvio * 2) return;
+    mensagem = '$_prefixoFalhaGps: $e';
+    notifyListeners();
+  }
+
   void _aoCapturar(Position p) {
+    _ultimoSinalUtc = DateTime.now().toUtc();
+    // O GPS voltou: o aviso de falha anterior não vale mais.
+    if (mensagem?.startsWith(_prefixoFalhaGps) ?? false) mensagem = null;
     // iOS não tem intervalo de captura: guarda no máximo um ponto por intervalo (fila offline e bateria).
     final anterior = _ultimaCapturaUtc;
     if (anterior != null && p.timestamp.toUtc().difference(anterior) < _intervaloMinimo) return;

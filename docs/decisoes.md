@@ -54,6 +54,8 @@ publicação. A troca foi completa: textos, solução, projetos, namespaces, pac
   deixava a van parada (semáforo, porta da escola) sem pontos e os responsáveis viam "localização
   indisponível". iOS não tem intervalo de captura: o app guarda no máximo um ponto por intervalo.
   Fila offline de 180 pontos (descarta os mais antigos) em lotes de 30.
+  Erro do sensor só vira aviso "Falha no GPS" se não chega posição há mais de 2 intervalos, e o aviso some
+  quando o GPS volta (antes, um soluço isolado deixava o aviso vermelho preso na tela durante toda a rota).
   409/403 do servidor encerram o compartilhamento local.
 - Se o app reabre com sessão ATIVA no servidor e o GPS local falha (permissão/GPS desligado), a tela oferece
   "Retomar rota" e "Encerrar rota" para a sessão não ficar presa como ATIVA.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
@@ -24,7 +26,54 @@ class GeoSemPermissao implements GeolocatorPlatform {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// GPS falso com permissão concedida e um fluxo de posições controlado pelo teste.
+class GeoControlado implements GeolocatorPlatform {
+  final posicoes = StreamController<Position>();
+
+  @override
+  Future<bool> isLocationServiceEnabled() async => true;
+
+  @override
+  Future<LocationPermission> checkPermission() async => LocationPermission.whileInUse;
+
+  @override
+  Stream<Position> getPositionStream({LocationSettings? locationSettings}) => posicoes.stream;
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+Position posicao(DateTime quando) => Position(
+      latitude: -23.56, longitude: -46.65, timestamp: quando, accuracy: 8, altitude: 0, altitudeAccuracy: 0,
+      heading: 0, headingAccuracy: 0, speed: 0, speedAccuracy: 0);
+
 void main() {
+  test('falha passageira do GPS some da tela quando as posições voltam', () async {
+    final cliente = MockClient((r) async => r.url.path.endsWith('/compartilhamentos/iniciar')
+        ? json({'id': 9, 'status': 'ATIVA', 'intervaloEnvioSegundos': 10})
+        : json({'aceitos': 1, 'descartados': []}));
+    final api = ApiClient(baseUrl: 'http://api', armazenamento: ArmazenamentoMemoria('r'), http: cliente)
+      ..definirTokens(Tokens.fromJson(tokens('1')));
+    final geo = GeoControlado();
+    final rastreador = Rastreador(MoveVanApi(api), geolocator: geo);
+
+    await rastreador.iniciar();
+    geo.posicoes.addError(TimeoutException('sem sinal'));
+    await Future<void>.delayed(Duration.zero);
+    expect(rastreador.mensagem, startsWith('Falha no GPS'));
+
+    geo.posicoes.add(posicao(DateTime.now()));
+    await Future<void>.delayed(Duration.zero);
+    expect(rastreador.mensagem, isNull, reason: 'o GPS voltou: o aviso de falha não vale mais');
+    expect(rastreador.estado, EstadoRastreador.compartilhando);
+
+    geo.posicoes.addError(TimeoutException('soluço entre duas leituras'));
+    await Future<void>.delayed(Duration.zero);
+    expect(rastreador.mensagem, isNull, reason: 'posições chegando normalmente: erro isolado não vira aviso');
+
+    await rastreador.parar();
+  });
+
   test('captura por tempo (10 s), sem filtro de distância: van parada continua enviando', () {
     debugDefaultTargetPlatformOverride = TargetPlatform.android;
     try {

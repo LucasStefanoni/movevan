@@ -84,7 +84,7 @@ class _CartaoGps extends StatelessWidget {
                     : 'Última posição: ${Fmt.hora(r.ultimaCaptura!)}'
                         '${r.ultimaPrecisao == null ? '' : ' · precisão ${r.ultimaPrecisao!.round()} m'}'),
                 if (r.ultimoEnvio != null) Text('Último envio: ${Fmt.hora(r.ultimoEnvio!)}'),
-                if (r.pendentes > 0) Text('${r.pendentes} posições aguardando envio'),
+                if (r.pendentes > 0) Text(r.pendentes == 1 ? '1 posição aguardando envio' : '${r.pendentes} posições aguardando envio'),
               ],
               if (r.mensagem != null)
                 Padding(padding: const EdgeInsets.only(top: 8), child: Text(r.mensagem!, style: TextStyle(color: tema.colorScheme.error))),
