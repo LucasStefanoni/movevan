@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:http/testing.dart';
@@ -24,6 +25,18 @@ class GeoSemPermissao implements GeolocatorPlatform {
 }
 
 void main() {
+  test('captura por tempo (10 s), sem filtro de distância: van parada continua enviando', () {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    try {
+      final c = Rastreador.configuracaoCaptura(10) as AndroidSettings;
+      expect(c.distanceFilter, 0);
+      expect(c.intervalDuration, const Duration(seconds: 10));
+      expect(c.foregroundNotificationConfig, isNotNull, reason: 'segundo plano com notificação fixa');
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
+  });
+
   test('sessão aberta no servidor sem permissão de GPS continua encerrável (RF-11)', () async {
     final chamadas = <String>[];
     final cliente = MockClient((r) async {

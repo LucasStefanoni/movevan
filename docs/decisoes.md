@@ -30,8 +30,10 @@ dono do produto; **[aprovado]** já foram validados.
 - Ponto de embarque: marcado no mapa (toque/arrastar), pela localização atual ou por coordenadas. Busca de
   endereço (geocoding) fica para depois — exigiria a Geocoding API e custo por requisição.
 - GPS do motorista: explicação antes do pedido de permissão; Android com serviço em primeiro plano e notificação
-  fixa; iOS com atualizações em segundo plano. Captura a cada 10 m, envio no intervalo do servidor
-  (`intervaloEnvioSegundos`), fila offline de 180 pontos (descarta os mais antigos) em lotes de 30.
+  fixa; iOS com atualizações em segundo plano. Captura por tempo, no intervalo do servidor
+  (`intervaloEnvioSegundos`, 10 s), sem filtro de distância: no teste em aparelho real o filtro de 10 m
+  deixava a van parada (semáforo, porta da escola) sem pontos e os responsáveis viam "localização
+  indisponível". iOS não tem intervalo de captura: o app guarda no máximo um ponto por intervalo. Fila offline de 180 pontos (descarta os mais antigos) em lotes de 30.
   409/403 do servidor encerram o compartilhamento local.
 - Se o app reabre com sessão ATIVA no servidor e o GPS local falha (permissão/GPS desligado), a tela oferece
   "Retomar rota" e "Encerrar rota" para a sessão não ficar presa como ATIVA.

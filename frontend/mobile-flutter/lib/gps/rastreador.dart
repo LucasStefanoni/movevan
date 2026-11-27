@@ -25,6 +25,8 @@ class Rastreador extends ChangeNotifier {
   Timer? _envio;
   int? _sessaoId;
   bool _enviando = false;
+  DateTime? _ultimaCapturaUtc;
+  Duration _intervaloMinimo = const Duration(seconds: 9);
 
   EstadoRastreador estado = EstadoRastreador.parado;
   String? mensagem;
@@ -70,7 +72,9 @@ class Rastreador extends ChangeNotifier {
       final sessao = await _api.iniciarCompartilhamento();
       _sessaoId = sessao.id;
       _fila.limpar();
-      _assinatura = _geo.getPositionStream(locationSettings: _configuracao()).listen(_aoCapturar, onError: (Object e) {
+      _ultimaCapturaUtc = null;
+      _intervaloMinimo = Duration(seconds: sessao.intervaloEnvioSegundos) - const Duration(milliseconds: 500);
+      _assinatura = _geo.getPositionStream(locationSettings: configuracaoCaptura(sessao.intervaloEnvioSegundos)).listen(_aoCapturar, onError: (Object e) {
         mensagem = 'Falha no GPS: $e';
         notifyListeners();
       });
@@ -99,6 +103,10 @@ class Rastreador extends ChangeNotifier {
   }
 
   void _aoCapturar(Position p) {
+    // iOS não tem intervalo de captura: guarda no máximo um ponto por intervalo (fila offline e bateria).
+    final anterior = _ultimaCapturaUtc;
+    if (anterior != null && p.timestamp.toUtc().difference(anterior) < _intervaloMinimo) return;
+    _ultimaCapturaUtc = p.timestamp.toUtc();
     _fila.adicionar(PontoCapturado(
       latitude: p.latitude,
       longitude: p.longitude,
@@ -140,13 +148,16 @@ class Rastreador extends ChangeNotifier {
     }
   }
 
-  LocationSettings _configuracao() {
-    const distancia = 10; // metros; parado no semáforo não gera pontos à toa (bateria)
+  /// Captura por TEMPO, não por distância (AGENTS: GPS a cada 10 s). Com filtro de distância a van parada
+  /// (semáforo, porta da escola) não gerava pontos e os responsáveis viam "localização indisponível".
+  @visibleForTesting
+  static LocationSettings configuracaoCaptura(int intervaloSegundos) {
+    const distancia = 0;
     if (defaultTargetPlatform == TargetPlatform.android && !kIsWeb) {
       return AndroidSettings(
         accuracy: LocationAccuracy.high,
         distanceFilter: distancia,
-        intervalDuration: const Duration(seconds: 5),
+        intervalDuration: Duration(seconds: intervaloSegundos),
         foregroundNotificationConfig: const ForegroundNotificationConfig(
           notificationTitle: 'RotaVan compartilhando sua localização',
           notificationText: 'Os responsáveis em espera acompanham a van. Toque para abrir.',

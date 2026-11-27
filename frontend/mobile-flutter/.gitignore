@@ -51,3 +51,4 @@ app.*.map.json
 config/local.json
 android/local.properties
 ios/Flutter/Local.xcconfig
+config/celular.json
