@@ -4,12 +4,15 @@ import '../core/rotavan_api.dart';
 import '../core/sessao.dart';
 import '../core/tempo_real.dart';
 import '../gps/rastreador.dart';
+import 'tema.dart';
 
 /// Serviços do app disponíveis para as telas (injeção simples, sem pacote de estado).
 class Servicos {
-  Servicos({required this.sessao, required this.api, required this.rastreador, required this.tempoReal});
+  Servicos({required this.sessao, required this.api, required this.rastreador, required this.tempoReal, PreferenciaTema? tema})
+      : tema = tema ?? PreferenciaTema();
 
   final Sessao sessao;
+  final PreferenciaTema tema;
   final RotaVanApi api;
   final Rastreador rastreador;
   final TempoReal tempoReal;

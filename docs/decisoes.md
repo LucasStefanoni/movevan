@@ -22,18 +22,27 @@ dono do produto; **[aprovado]** já foram validados.
   textos e seletores do Material em pt-BR via `GlobalMaterialLocalizations.delegates` do `material_ui`.
 - Configuração por `--dart-define-from-file=config/local.json` (fora do git): `API_BASE_URL` e `MAPS_API_KEY`.
   A chave do Maps no Android vem de `android/local.properties` e no iOS de `ios/Flutter/Local.xcconfig`
-  (ambos fora do git). Sem chave, o app mostra as coordenadas e permite informá-las manualmente.
+  (ambos fora do git). Sem chave, o app mostra as coordenadas em texto (só para desenvolvimento).
 - Sessão: refresh token no armazenamento seguro do aparelho (`flutter_secure_storage`); access token só em
   memória. Renovação única para 401 simultâneos; refresh rejeitado leva ao login.
 - Mapa validado com chave real (web). A van usa ícone próprio desenhado no app (o Maps web ignora a cor do
   marcador padrão). Ao editar o ponto, lojas/locais do Google ficam ocultos para o toque mover o marcador.
-- Ponto de embarque: marcado no mapa (toque/arrastar), pela localização atual ou por coordenadas. Busca de
+- Ponto de embarque: marcado no mapa (toque/arrastar) ou pela localização atual. A opção de digitar
+  coordenadas foi retirada após o teste em aparelho (pedido do produto: confusa para o responsável). Busca de
   endereço (geocoding) fica para depois — exigiria a Geocoding API e custo por requisição.
+- Campos de senha (login, cadastro, redefinição) têm o olho para mostrar/ocultar; começam ocultos.
+- Modo escuro: botão lua/sol na barra superior (login, cadastro em análise, telas iniciais). Até o usuário
+  escolher, segue o tema do sistema; a escolha fica gravada no aparelho (mesmo armazenamento seguro do token,
+  sem pacote extra). No escuro o mapa usa estilo noturno.
+- Ajuda e suporte: tela "Fale conosco" que abre o WhatsApp do suporte (`wa.me`), acessível do login, da
+  situação do cadastro e de "Minha conta", inclusive sem estar logado. O número é configurável no build
+  (`--dart-define=SUPORTE_WHATSAPP`); a mensagem inicial é genérica, sem dados do usuário na URL.
 - GPS do motorista: explicação antes do pedido de permissão; Android com serviço em primeiro plano e notificação
   fixa; iOS com atualizações em segundo plano. Captura por tempo, no intervalo do servidor
   (`intervaloEnvioSegundos`, 10 s), sem filtro de distância: no teste em aparelho real o filtro de 10 m
   deixava a van parada (semáforo, porta da escola) sem pontos e os responsáveis viam "localização
-  indisponível". iOS não tem intervalo de captura: o app guarda no máximo um ponto por intervalo. Fila offline de 180 pontos (descarta os mais antigos) em lotes de 30.
+  indisponível". iOS não tem intervalo de captura: o app guarda no máximo um ponto por intervalo.
+  Fila offline de 180 pontos (descarta os mais antigos) em lotes de 30.
   409/403 do servidor encerram o compartilhamento local.
 - Se o app reabre com sessão ATIVA no servidor e o GPS local falha (permissão/GPS desligado), a tela oferece
   "Retomar rota" e "Encerrar rota" para a sessão não ficar presa como ATIVA.

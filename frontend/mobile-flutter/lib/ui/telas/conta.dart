@@ -78,6 +78,12 @@ class TelaConta extends StatelessWidget {
               subtitle: const Text('Baixar seus dados, pedir correção ou exclusão'),
               onTap: () => context.push('/privacidade'),
             ),
+            ListTile(
+              leading: const Icon(Icons.support_agent),
+              title: const Text('Ajuda e suporte'),
+              subtitle: const Text('Fale com a equipe RotaVan pelo WhatsApp'),
+              onTap: () => context.push('/suporte'),
+            ),
             const SizedBox(height: 16),
             BotaoAcao(texto: 'Sair', secundario: true, icone: Icons.logout, aoPressionar: sessao.sair),
           ]);

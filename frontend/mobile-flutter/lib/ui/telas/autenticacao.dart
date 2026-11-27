@@ -6,6 +6,7 @@ import '../../core/formatacao.dart';
 import '../../core/modelos.dart';
 import '../comum.dart';
 import '../servicos.dart';
+import '../tema.dart';
 
 class _Moldura extends StatelessWidget {
   const _Moldura({required this.titulo, required this.filhos});
@@ -15,7 +16,7 @@ class _Moldura extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: Text(titulo)),
+        appBar: AppBar(title: Text(titulo), actions: const [BotaoTema()]),
         body: SafeArea(
           child: Center(
             child: ConstrainedBox(
@@ -64,10 +65,8 @@ class _TelaLoginState extends State<TelaLogin> {
               validator: (v) => Fmt.emailValido(v ?? '') ? null : 'Informe um e-mail válido.',
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            CampoSenha(
               controller: _senha,
-              decoration: const InputDecoration(labelText: 'Senha', border: OutlineInputBorder()),
-              obscureText: true,
               autofillHints: const [AutofillHints.password],
               validator: (v) => (v ?? '').isEmpty ? 'Informe a senha.' : null,
               onFieldSubmitted: (_) => _entrar().catchError((Object e) {
@@ -81,6 +80,12 @@ class _TelaLoginState extends State<TelaLogin> {
         TextButton(onPressed: () => context.push('/recuperar-senha'), child: const Text('Esqueci minha senha')),
         const Divider(height: 32),
         OutlinedButton(onPressed: () => context.push('/cadastro'), child: const Text('Criar conta')),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: () => context.push('/suporte'),
+          icon: const Icon(Icons.support_agent),
+          label: const Text('Precisa de ajuda? Fale conosco'),
+        ),
       ]);
 }
 
@@ -198,13 +203,14 @@ class _TelaCadastroState extends State<TelaCadastro> {
           {required String? Function(String) validar, TextInputType? teclado, bool oculto = false}) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 12),
-        child: TextFormField(
-          controller: c,
-          decoration: InputDecoration(labelText: rotulo, border: const OutlineInputBorder()),
-          keyboardType: teclado,
-          obscureText: oculto,
-          validator: (v) => validar(v ?? ''),
-        ),
+        child: oculto
+            ? CampoSenha(controller: c, rotulo: rotulo, validator: (v) => validar(v ?? ''))
+            : TextFormField(
+                controller: c,
+                decoration: InputDecoration(labelText: rotulo, border: const OutlineInputBorder()),
+                keyboardType: teclado,
+                validator: (v) => validar(v ?? ''),
+              ),
       );
 }
 
@@ -242,7 +248,7 @@ class _TelaRecuperarSenhaState extends State<TelaRecuperarSenha> {
           const SizedBox(height: 16),
           TextField(controller: _codigo, decoration: const InputDecoration(labelText: 'Código recebido', border: OutlineInputBorder())),
           const SizedBox(height: 12),
-          TextField(controller: _senha, obscureText: true, decoration: const InputDecoration(labelText: 'Nova senha', border: OutlineInputBorder())),
+          CampoSenha(controller: _senha, rotulo: 'Nova senha'),
           const SizedBox(height: 16),
           BotaoAcao(
             texto: 'Redefinir senha',
@@ -275,6 +281,7 @@ class TelaSituacaoCadastro extends StatelessWidget {
         final rejeitado = p.statusCadastro == StatusCadastro.REJEITADO;
         return Scaffold(
           appBar: AppBar(title: const Text('Seu cadastro'), actions: [
+            const BotaoTema(),
             IconButton(tooltip: 'Notificações', icon: const Icon(Icons.notifications_outlined), onPressed: () => context.push('/notificacoes')),
             IconButton(tooltip: 'Minha conta', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/conta')),
           ]),
@@ -295,6 +302,12 @@ class TelaSituacaoCadastro extends StatelessWidget {
                 textAlign: TextAlign.center,
               ),
               if (rejeitado) ...[const SizedBox(height: 24), _ReenvioCadastro(perfil: p)],
+              const SizedBox(height: 16),
+              TextButton.icon(
+                onPressed: () => context.push('/suporte'),
+                icon: const Icon(Icons.support_agent),
+                label: const Text('Dúvidas? Fale conosco'),
+              ),
             ]),
           ),
         );

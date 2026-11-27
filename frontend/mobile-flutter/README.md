@@ -77,5 +77,5 @@ lib/
 
 - Builds Android/iOS não foram gerados nesta máquina (sem Android SDK/Xcode); verificado no navegador.
 - Push (FCM) não integrado no app: depende do projeto Firebase. O registro de dispositivo já existe na API.
-- Sem busca de endereço (geocoding): o ponto é marcado no mapa, pela localização atual ou por coordenadas.
+- Sem busca de endereço (geocoding): o ponto é marcado no mapa ou pela localização atual.
 - No navegador o GPS do motorista não roda em segundo plano; o uso real é no app nativo.

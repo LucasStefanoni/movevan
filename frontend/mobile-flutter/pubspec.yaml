@@ -42,6 +42,7 @@ dependencies:
   geolocator: ^14.1.2
   signalr_netcore: ^1.4.4
   web: ^1.1.2
+  url_launcher: ^6.3.3
 dev_dependencies:
   flutter_test:
     sdk: flutter

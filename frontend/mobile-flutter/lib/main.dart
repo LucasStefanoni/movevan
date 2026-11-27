@@ -9,6 +9,7 @@ import 'gps/rastreador.dart';
 import 'mapa/carregar_mapa.dart';
 import 'ui/app.dart';
 import 'ui/servicos.dart';
+import 'ui/tema.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,8 +23,10 @@ Future<void> main() async {
     api: api,
     rastreador: Rastreador(api),
     tempoReal: TempoReal(() => sessao.accessToken),
+    tema: PreferenciaTema(ArmazenamentoTemaAparelho()),
   );
 
+  await servicos.tema.carregar(); // antes do primeiro quadro, para não piscar claro → escuro
   runApp(RotaVanApp(servicos: servicos));
   await sessao.restaurar();
 }

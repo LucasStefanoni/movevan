@@ -80,28 +80,6 @@ class EnderecoFormState extends State<EnderecoForm> {
     _marcar(LatLng(p.latitude, p.longitude));
   }
 
-  Future<void> _digitarCoordenadas() async {
-    final lat = TextEditingController(text: _ponto.latitude.toStringAsFixed(6));
-    final lon = TextEditingController(text: _ponto.longitude.toStringAsFixed(6));
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('Coordenadas do ponto de embarque'),
-        content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: lat, decoration: const InputDecoration(labelText: 'Latitude'), keyboardType: TextInputType.number),
-          TextField(controller: lon, decoration: const InputDecoration(labelText: 'Longitude'), keyboardType: TextInputType.number),
-        ]),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Usar')),
-        ],
-      ),
-    );
-    final la = double.tryParse(lat.text.replaceAll(',', '.'));
-    final lo = double.tryParse(lon.text.replaceAll(',', '.'));
-    if (ok == true && la != null && lo != null && la.abs() <= 90 && lo.abs() <= 180 && !(la == 0 && lo == 0)) _marcar(LatLng(la, lo));
-  }
-
   @override
   Widget build(BuildContext context) {
     String? obrigatorio(String? v) => (v ?? '').trim().isEmpty ? 'Obrigatório.' : null;
@@ -144,13 +122,11 @@ class EnderecoFormState extends State<EnderecoForm> {
         const SizedBox(height: 8),
         MapaRotaVan(destino: _ponto, aoMoverDestino: _marcar, altura: 260),
         const SizedBox(height: 8),
-        Wrap(spacing: 8, children: [
-          OutlinedButton.icon(onPressed: _usarLocalizacaoAtual, icon: const Icon(Icons.my_location), label: const Text('Minha localização')),
-          TextButton(onPressed: _digitarCoordenadas, child: const Text('Informar coordenadas')),
-        ]),
-        if (_pontoDefinido)
-          Text('Marcado: ${_ponto.latitude.toStringAsFixed(6)}, ${_ponto.longitude.toStringAsFixed(6)}',
-              style: Theme.of(context).textTheme.bodySmall),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: OutlinedButton.icon(onPressed: _usarLocalizacaoAtual, icon: const Icon(Icons.my_location), label: const Text('Minha localização')),
+        ),
+        if (_pontoDefinido) Text('Ponto marcado no mapa.', style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
   }

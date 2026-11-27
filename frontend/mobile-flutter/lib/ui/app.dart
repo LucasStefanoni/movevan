@@ -6,6 +6,8 @@ import 'servicos.dart';
 import 'telas/acompanhamento.dart';
 import 'telas/autenticacao.dart';
 import 'telas/conta.dart';
+import 'telas/suporte.dart';
+import 'tema.dart';
 import 'telas/motorista.dart';
 import 'telas/passageiro.dart';
 import 'telas/responsavel.dart';
@@ -51,15 +53,20 @@ class _RotaVanAppState extends State<RotaVanApp> {
   @override
   Widget build(BuildContext context) => EscopoServicos(
         servicos: widget.servicos,
-        child: MaterialApp.router(
-          title: 'RotaVan',
-          debugShowCheckedModeBanner: false,
-          theme: ThemeData(colorSchemeSeed: const Color(0xFF1565C0), useMaterial3: true),
-          routerConfig: _rotas,
-          // Datas, seletores e textos padrão do Material em português (o app é só pt-BR).
-          locale: const Locale('pt', 'BR'),
-          supportedLocales: const [Locale('pt', 'BR')],
-          localizationsDelegates: GlobalMaterialLocalizations.delegates,
+        child: ListenableBuilder(
+          listenable: widget.servicos.tema,
+          builder: (context, _) => MaterialApp.router(
+            title: 'RotaVan',
+            debugShowCheckedModeBanner: false,
+            theme: temaClaro,
+            darkTheme: temaEscuro,
+            themeMode: widget.servicos.tema.modo,
+            routerConfig: _rotas,
+            // Datas, seletores e textos padrão do Material em português (o app é só pt-BR).
+            locale: const Locale('pt', 'BR'),
+            supportedLocales: const [Locale('pt', 'BR')],
+            localizationsDelegates: GlobalMaterialLocalizations.delegates,
+          ),
         ),
       );
 }
@@ -67,11 +74,15 @@ class _RotaVanAppState extends State<RotaVanApp> {
 const _publicas = {'/login', '/cadastro', '/recuperar-senha'};
 const _semAprovacao = {'/situacao', '/notificacoes', '/conta', '/privacidade'};
 
+/// Liberadas em qualquer situação: logado ou não, aprovado ou não.
+const _sempreLiberadas = {'/suporte'};
+
 GoRouter criarRotas(Sessao sessao) => GoRouter(
       initialLocation: '/carregando',
       refreshListenable: sessao,
       redirect: (context, estado) {
         final local = estado.matchedLocation;
+        if (_sempreLiberadas.contains(local) && sessao.estado != EstadoSessao.carregando) return null;
         switch (sessao.estado) {
           case EstadoSessao.carregando:
             return local == '/carregando' ? null : '/carregando';
@@ -95,6 +106,7 @@ GoRouter criarRotas(Sessao sessao) => GoRouter(
         GoRoute(path: '/notificacoes', builder: (_, _) => const TelaNotificacoes()),
         GoRoute(path: '/conta', builder: (_, _) => const TelaConta()),
         GoRoute(path: '/privacidade', builder: (_, _) => const TelaPrivacidade()),
+        GoRoute(path: '/suporte', builder: (_, _) => const TelaSuporte()),
         GoRoute(path: '/responsavel', builder: (_, _) => const TelaInicioResponsavel(), routes: [
           GoRoute(path: 'passageiro/novo', builder: (_, _) => const TelaNovoPassageiro()),
           GoRoute(
@@ -110,8 +122,9 @@ GoRouter criarRotas(Sessao sessao) => GoRouter(
       ],
     );
 
-/// Ações comuns da barra superior: notificações e conta.
+/// Ações comuns da barra superior: modo escuro, notificações e conta.
 List<Widget> acoesBarra(BuildContext context) => [
+      const BotaoTema(),
       IconButton(tooltip: 'Notificações', icon: const Icon(Icons.notifications_outlined), onPressed: () => context.push('/notificacoes')),
       IconButton(tooltip: 'Minha conta', icon: const Icon(Icons.account_circle_outlined), onPressed: () => context.push('/conta')),
     ];

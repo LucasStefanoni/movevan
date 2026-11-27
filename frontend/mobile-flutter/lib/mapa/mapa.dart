@@ -21,8 +21,25 @@ class MapaRotaVan extends StatefulWidget {
   State<MapaRotaVan> createState() => _MapaRotaVanState();
 }
 
-const _semPontosDeInteresse = '[{"featureType":"poi","stylers":[{"visibility":"off"}]},'
-    '{"featureType":"transit.station","stylers":[{"visibility":"off"}]}]';
+const _semPontosDeInteresse = '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
+    '{"featureType":"transit.station","stylers":[{"visibility":"off"}]}';
+
+/// Mapa noturno para o modo escuro do app (um mapa branco ofuscaria a tela escura).
+const _noturno = '{"elementType":"geometry","stylers":[{"color":"#242f3e"}]},'
+    '{"elementType":"labels.text.stroke","stylers":[{"color":"#242f3e"}]},'
+    '{"elementType":"labels.text.fill","stylers":[{"color":"#a5b1c2"}]},'
+    '{"featureType":"road","elementType":"geometry","stylers":[{"color":"#38414e"}]},'
+    '{"featureType":"road","elementType":"geometry.stroke","stylers":[{"color":"#212a37"}]},'
+    '{"featureType":"road.highway","elementType":"geometry","stylers":[{"color":"#56606e"}]},'
+    '{"featureType":"poi.park","elementType":"geometry","stylers":[{"color":"#263c3f"}]},'
+    '{"featureType":"water","elementType":"geometry","stylers":[{"color":"#17263c"}]}';
+
+/// Junta os estilos que valem para este mapa; null = estilo padrão do Google.
+@visibleForTesting
+String? estiloMapa({required bool escuro, required bool editando}) {
+  final partes = [if (escuro) _noturno, if (editando) _semPontosDeInteresse];
+  return partes.isEmpty ? null : '[${partes.join(',')}]';
+}
 
 /// Ícone da van: ônibus branco num círculo azul. Desenhado em tempo de execução porque o Google Maps na web
 /// ignora a cor de `defaultMarkerWithHue` e mostraria a van com o mesmo pino vermelho do ponto de embarque.
@@ -112,7 +129,10 @@ class _MapaRotaVanState extends State<MapaRotaVan> {
           markers: marcadores,
           onTap: widget.aoMoverDestino,
           // Ao marcar o ponto, toques em lojas/locais do Google abririam o balão do local em vez de mover o marcador.
-          style: widget.aoMoverDestino == null ? null : _semPontosDeInteresse,
+          style: estiloMapa(
+            escuro: Theme.of(context).brightness == Brightness.dark,
+            editando: widget.aoMoverDestino != null,
+          ),
           myLocationButtonEnabled: false,
           mapToolbarEnabled: false,
           onMapCreated: (c) {

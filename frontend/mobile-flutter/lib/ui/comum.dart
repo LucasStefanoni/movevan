@@ -15,6 +15,49 @@ void mostrarMensagem(BuildContext context, String mensagem) {
     ..showSnackBar(SnackBar(content: Text(mensagem)));
 }
 
+/// Campo de senha com o olho para mostrar/ocultar o que foi digitado (começa oculto).
+class CampoSenha extends StatefulWidget {
+  const CampoSenha({
+    super.key,
+    required this.controller,
+    this.rotulo = 'Senha',
+    this.validator,
+    this.onFieldSubmitted,
+    this.autofillHints,
+  });
+
+  final TextEditingController controller;
+  final String rotulo;
+  final String? Function(String?)? validator;
+  final void Function(String)? onFieldSubmitted;
+  final Iterable<String>? autofillHints;
+
+  @override
+  State<CampoSenha> createState() => _CampoSenhaState();
+}
+
+class _CampoSenhaState extends State<CampoSenha> {
+  bool _oculta = true;
+
+  @override
+  Widget build(BuildContext context) => TextFormField(
+        controller: widget.controller,
+        obscureText: _oculta,
+        autofillHints: widget.autofillHints,
+        validator: widget.validator,
+        onFieldSubmitted: widget.onFieldSubmitted,
+        decoration: InputDecoration(
+          labelText: widget.rotulo,
+          border: const OutlineInputBorder(),
+          suffixIcon: IconButton(
+            tooltip: _oculta ? 'Mostrar senha' : 'Ocultar senha',
+            icon: Icon(_oculta ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+            onPressed: () => setState(() => _oculta = !_oculta),
+          ),
+        ),
+      );
+}
+
 /// Confirmação antes de ações que encerram algo (RN-14: cancelar espera exige confirmação).
 Future<bool> confirmar(BuildContext context, {required String titulo, required String mensagem, required String acao}) async {
   final ok = await showDialog<bool>(
