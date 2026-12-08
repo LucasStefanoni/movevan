@@ -238,3 +238,24 @@ export interface FiltroAuditoria {
   pagina: number;
   tamanhoPagina: number;
 }
+
+export type TipoDocumentoLegal = 'TERMOS_USO' | 'POLITICA_PRIVACIDADE';
+
+/** Documento legal como o administrador vê: todas as versões, vigente ou não. */
+export interface DocumentoLegalAdmin {
+  id: number;
+  tipoDocumento: TipoDocumentoLegal;
+  versao: string;
+  dataPublicacao: string;
+  ativo: boolean;
+  conteudo: string;
+}
+
+/** Documento vigente, público (GET /api/v1/legal/documentos-vigentes). */
+export interface DocumentoLegalVigente {
+  id: number;
+  tipoDocumento: TipoDocumentoLegal;
+  versao: string;
+  dataPublicacao: string;
+  conteudo: string;
+}

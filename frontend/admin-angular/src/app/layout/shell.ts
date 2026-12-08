@@ -71,6 +71,7 @@ export class ShellComponent {
     { rota: '/vinculos', titulo: 'Vínculos', icone: 'link' },
     { rota: '/usuarios', titulo: 'Contas', icone: 'group' },
     { rota: '/lgpd', titulo: 'Solicitações LGPD', icone: 'privacy_tip' },
+    { rota: '/documentos-legais', titulo: 'Documentos legais', icone: 'gavel' },
     { rota: '/parametros', titulo: 'Parâmetros', icone: 'tune' },
     { rota: '/auditoria', titulo: 'Auditoria', icone: 'history' },
   ];

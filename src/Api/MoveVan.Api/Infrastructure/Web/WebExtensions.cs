@@ -77,6 +77,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAcompanhamentoService, AcompanhamentoService>();
         services.AddScoped<IEncerramentoAcompanhamento, EncerramentoAcompanhamento>();
         services.AddScoped<ILegalService, LegalService>();
+        services.AddScoped<ILegalAdminService, LegalAdminService>();
         services.AddScoped<IDireitosTitularService, DireitosTitularService>();
         services.AddScoped<ISolicitacoesTitularAdminService, SolicitacoesTitularAdminService>();
         services.AddScoped<IOutbox, OutboxService>();

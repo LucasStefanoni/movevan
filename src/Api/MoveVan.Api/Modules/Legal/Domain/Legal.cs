@@ -9,6 +9,10 @@ public enum TipoDocumentoLegal
 /// <summary>Documento legal versionado. No máximo um ativo por tipo.</summary>
 public class DocumentoLegal
 {
+    public const int VersaoMaxima = 20;
+    public const int ConteudoMinimo = 50;
+    public const int ConteudoMaximo = 200_000;
+
     private DocumentoLegal() { }
 
     public DocumentoLegal(TipoDocumentoLegal tipo, string versao, string conteudo, DateTime agoraUtc)
@@ -26,6 +30,9 @@ public class DocumentoLegal
     public string Conteudo { get; private set; } = null!;
     public DateTime DataPublicacao { get; private set; }
     public bool Ativo { get; private set; }
+
+    /// <summary>Sai de vigência quando uma nova versão do mesmo tipo é publicada. Nunca é apagado (aceites apontam para ele).</summary>
+    public void Desativar() => Ativo = false;
 }
 
 /// <summary>Aceite versionado de um documento legal pelo usuário.</summary>

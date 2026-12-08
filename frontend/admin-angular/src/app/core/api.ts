@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   CadastroDetalhe,
   CadastroResumo,
+  DocumentoLegalAdmin,
   DecisaoCadastro,
   FiltroAuditoria,
   FiltroUsuarios,
@@ -14,6 +15,7 @@ import {
   RegistroAuditoria,
   SolicitacaoTitular,
   StatusSolicitacaoTitular,
+  TipoDocumentoLegal,
   TipoUsuario,
   VinculoDetalheAdmin,
   VinculoResumoAdmin,
@@ -99,5 +101,14 @@ export class AdminApi {
 
   monitoramento(): Observable<Monitoramento> {
     return this.http.get<Monitoramento>(`${BASE}/monitoramento`);
+  }
+
+  // ---------------------------------------------------------------- documentos legais
+  documentosLegais(): Observable<DocumentoLegalAdmin[]> {
+    return this.http.get<DocumentoLegalAdmin[]>(`${BASE}/documentos-legais`);
+  }
+
+  publicarDocumentoLegal(tipoDocumento: TipoDocumentoLegal, versao: string, conteudo: string): Observable<DocumentoLegalAdmin> {
+    return this.http.post<DocumentoLegalAdmin>(`${BASE}/documentos-legais`, { tipoDocumento, versao, conteudo });
   }
 }

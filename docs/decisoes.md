@@ -4,6 +4,26 @@ Decisões tomadas durante a implementação que não estavam fechadas na especif
 divergem do script SQL de referência. Itens marcados **[confirmar]** precisam de validação do
 dono do produto; **[aprovado]** já foram validados.
 
+## 2026-12-08 — Documentos legais e páginas públicas (Google Play)
+
+- Produção não tinha documentos legais, e sem eles `CriarAceitesAsync` recusa todo cadastro. Faltava como
+  publicá-los fora do seed de Development.
+- `POST /api/v1/admin/documentos-legais` (só administrador, auditado como `DOCUMENTO_LEGAL_PUBLICADO`): cada
+  publicação é uma **nova versão**; a vigente do mesmo tipo sai de vigência na mesma transação. Nada é editado
+  nem apagado, porque `AceiteDocumento` aponta para a versão aceita. Versão repetida → 409. `GET` lista o histórico.
+  Painel: tela "Documentos legais".
+- Texto em formato simples (quebras de linha preservadas, sem HTML), exibido com `pre-wrap`: evita injeção e não
+  exige sanitização.
+- Páginas públicas sem login no painel: `/privacidade`, `/termos` (versão vigente) e `/excluir-conta`
+  (instruções), exigidas pela Google Play.
+- Rascunhos técnicos dos textos em `docs/legal/` — **[confirmar]** revisão jurídica antes de publicar em produção.
+- Usuários já cadastrados **não** são obrigados a aceitar uma versão nova; só novos cadastros. **[confirmar]**
+- A página de exclusão promete exclusão/anonimização ao atender o pedido, mas a execução continua manual
+  (ver Fase 7: "Concluir uma exclusão NÃO apaga nem anonimiza dados automaticamente"). **[confirmar]** o
+  procedimento antes da publicação na Play.
+- Conta Google Play criada como **pessoa física** pelo dono do produto: exige teste fechado (12 testadores,
+  14 dias) antes da produção.
+
 ## 2026-11-27 — Novo nome: MoveVan
 
 O produto passou a se chamar **MoveVan** (antes RotaVan), por decisão do dono do produto, antes da primeira
