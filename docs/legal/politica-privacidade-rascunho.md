@@ -11,7 +11,7 @@ Esta política explica quais dados pessoais o MoveVan coleta, para que eles são
 
 1. QUEM É O RESPONSÁVEL PELOS DADOS
 
-O controlador dos dados é 35.757.260 LUCAS MAGALHAES SALLES STEFANONI, inscrita no CNPJ sob o nº 35.757.260/0001-90, com sede em Rua Miguel Mauricio Munhoz ("MoveVan", "nós").
+O controlador dos dados é 35.757.260 LUCAS MAGALHAES SALLES STEFANONI, inscrita no CNPJ sob o nº 35.757.260/0001-90, com sede em Rua Miguel Mauricio Munhoz, 1202 - Jd Novo Osasco - Osasco - SP ("MoveVan", "nós").
 Encarregado pelo tratamento de dados pessoais (DPO): Lucas Magalhães Salles Stefanoni, e-mail lucas.s.stefanoni@outlook.com.
 
 2. PARA QUEM É O MOVEVAN
