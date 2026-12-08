@@ -52,6 +52,7 @@ public static class AcoesAuditoria
     public const string ReusoRefreshToken = "REUSO_REFRESH_TOKEN_DETECTADO";
     public const string SenhaRedefinida = "SENHA_REDEFINIDA";
     public const string DocumentoLegalPublicado = "DOCUMENTO_LEGAL_PUBLICADO";
+    public const string ContaExcluidaTitular = "CONTA_EXCLUIDA_TITULAR";
 }
 
 /// <summary>Parâmetro operacional configurável (adendo seção 24 / Apêndice A).</summary>

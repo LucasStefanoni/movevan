@@ -137,7 +137,12 @@ internal sealed class TradutorEventos(AppDbContext db, ILogger<TradutorEventos> 
                 break;
         }
 
-        return lista;
+        // Conta excluída a pedido do titular (LGPD) não recebe mais notificações.
+        if (lista.Count == 0) return lista;
+        var destinatarios = lista.Select(n => n.UsuarioId).Distinct().ToList();
+        var excluidos = await db.Usuarios.Where(u => destinatarios.Contains(u.Id) && u.DataExclusao != null)
+            .Select(u => u.Id).ToListAsync(ct);
+        return excluidos.Count == 0 ? lista : lista.Where(n => !excluidos.Contains(n.UsuarioId)).ToList();
     }
 
     private sealed record DadosVinculo(long ResponsavelId, string Passageiro, long MotoristaUsuarioId, string Motorista);

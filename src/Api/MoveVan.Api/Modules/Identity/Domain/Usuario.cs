@@ -58,6 +58,8 @@ public class Usuario
     public long? RejeitadoPorUsuarioId { get; private set; }
     public string? MotivoReprovacao { get; private set; }
     public DateTime? DataUltimaAlteracaoSenha { get; private set; }
+    /// <summary>LGPD art. 18 VI: preenchida quando a conta é excluída a pedido do titular (dados pessoais anonimizados).</summary>
+    public DateTime? DataExclusao { get; private set; }
     public byte[] RowVersion { get; private set; } = [];
 
     /// <summary>Usuário bloqueado ou desativado não pode autenticar.</summary>
@@ -128,6 +130,8 @@ public class Usuario
             throw new ArgumentException("Use BLOQUEADO ou DESATIVADO.", nameof(novoStatus));
         if (TipoUsuario == TipoUsuario.ADMINISTRADOR)
             throw new InvalidOperationException("Conta de administrador não pode ser suspensa por esta operação.");
+        if (DataExclusao is not null)
+            throw new InvalidOperationException("Conta excluída não pode ser alterada.");
         if (StatusCadastro == novoStatus)
             throw new InvalidOperationException($"A conta já está {novoStatus}.");
         if (StatusCadastro == StatusCadastro.DESATIVADO)
@@ -139,12 +143,60 @@ public class Usuario
     /// <summary>Volta à situação anterior à suspensão: aprovado, rejeitado ou pendente.</summary>
     public void Reativar()
     {
+        if (DataExclusao is not null)
+            throw new InvalidOperationException("Conta excluída a pedido do titular não pode ser reativada.");
         if (StatusCadastro is not (StatusCadastro.BLOQUEADO or StatusCadastro.DESATIVADO))
             throw new InvalidOperationException("Somente conta bloqueada ou desativada pode ser reativada.");
 
         StatusCadastro = DataAprovacao is not null ? StatusCadastro.APROVADO
             : MotivoReprovacao is not null ? StatusCadastro.REJEITADO
             : StatusCadastro.PENDENTE;
+    }
+
+    public const string NomeContaExcluida = "Conta excluída";
+
+    /// <summary>
+    /// LGPD art. 18 VI: elimina os dados pessoais da conta, mantendo a linha para a integridade da auditoria e dos
+    /// registros que a lei manda guardar. CPF e e-mail ficam livres para um novo cadastro; o CPF substituto tem
+    /// dígito verificador inválido, então nunca colide com um CPF real. A conta fica DESATIVADA e não autentica.
+    /// </summary>
+    public void Anonimizar(string novoHashSenha, DateTime agoraUtc)
+    {
+        if (TipoUsuario == TipoUsuario.ADMINISTRADOR)
+            throw new InvalidOperationException("Conta de administrador não pode ser excluída por esta operação.");
+        if (DataExclusao is not null)
+            throw new InvalidOperationException("A conta já foi excluída.");
+        if (Id is <= 0 or > 999_999_999)
+            throw new InvalidOperationException("Identificador fora da faixa para anonimização.");
+
+        NomeCompleto = NomeContaExcluida;
+        Email = $"excluido-{Id}@movevan.invalid";
+        EmailNormalizado = MoveVan.BuildingBlocks.Common.Email.Normalizar(Email);
+        Cpf = CpfAnonimo(Id);
+        Telefone = "00000000000";
+        SenhaHash = novoHashSenha;
+        StatusCadastro = StatusCadastro.DESATIVADO;
+        MotivoReprovacao = null;
+        DataRejeicao = null;
+        RejeitadoPorUsuarioId = null;
+        DataExclusao = agoraUtc;
+    }
+
+    /// <summary>CPF de 11 dígitos derivado do Id, com o segundo dígito verificador propositalmente errado.</summary>
+    public static string CpfAnonimo(long id)
+    {
+        var baseCpf = id.ToString("D9");
+        var dv1 = Digito(baseCpf, 10);
+        var dv2 = Digito(baseCpf + dv1, 11);
+        return $"{baseCpf}{dv1}{(dv2 + 1) % 10}";
+
+        static int Digito(string numeros, int pesoInicial)
+        {
+            var soma = 0;
+            for (var i = 0; i < numeros.Length; i++) soma += (numeros[i] - '0') * (pesoInicial - i);
+            var resto = soma % 11;
+            return resto < 2 ? 0 : 11 - resto;
+        }
     }
 
     public void AtualizarTelefone(string telefone) => Telefone = telefone;

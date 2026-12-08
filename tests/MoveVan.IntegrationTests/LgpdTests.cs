@@ -83,7 +83,7 @@ public class LgpdTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Solicitacao_de_exclusao_e_tratada_pelo_administrador_com_resposta_ao_titular()
+    public async Task Solicitacao_do_titular_recusada_pelo_administrador_tem_resposta_e_mantem_a_conta()
     {
         var (conta, cliente) = await api.ResponsavelAprovadoAsync();
         var criada = await cliente.PostAsJsonAsync("/api/v1/me/solicitacoes-titular", new { tipo = "EXCLUSAO", detalhes = "Mudamos de cidade." });
@@ -103,14 +103,14 @@ public class LgpdTests(ApiFactory api)
         await ApiFactory.Garantir(await admin.PostAsJsonAsync($"/api/v1/admin/solicitacoes-titular/{solicitacao.Id}/concluir",
             new { atendida = true, resposta = "" }), HttpStatusCode.BadRequest);
         await ApiFactory.Garantir(await admin.PostAsJsonAsync($"/api/v1/admin/solicitacoes-titular/{solicitacao.Id}/concluir",
-            new { atendida = true, resposta = "Dados anonimizados conforme procedimento." }), HttpStatusCode.OK);
+            new { atendida = false, resposta = "Não foi possível confirmar a titularidade do pedido." }), HttpStatusCode.OK);
         await ApiFactory.Garantir(await admin.PostAsJsonAsync($"/api/v1/admin/solicitacoes-titular/{solicitacao.Id}/concluir",
             new { atendida = false, resposta = "Segunda tentativa." }), HttpStatusCode.Conflict);
 
         var minhas = await cliente.GetFromJsonAsync<List<SolicitacaoTitularDto>>("/api/v1/me/solicitacoes-titular", ApiFactory.Json);
         var concluida = minhas!.Single(s => s.Id == solicitacao.Id);
-        Assert.Equal(StatusSolicitacaoTitular.ATENDIDA, concluida.Status);
-        Assert.Equal("Dados anonimizados conforme procedimento.", concluida.Resposta);
+        Assert.Equal(StatusSolicitacaoTitular.RECUSADA, concluida.Status);
+        Assert.Equal("Não foi possível confirmar a titularidade do pedido.", concluida.Resposta);
 
         await ProcessarNotificacoesAsync();
         var notificada = await api.ComBancoAsync(db => db.Notificacoes.AnyAsync(n =>

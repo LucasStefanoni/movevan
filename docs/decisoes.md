@@ -4,6 +4,35 @@ Decisões tomadas durante a implementação que não estavam fechadas na especif
 divergem do script SQL de referência. Itens marcados **[confirmar]** precisam de validação do
 dono do produto; **[aprovado]** já foram validados.
 
+## 2026-12-08 — Exclusão de conta (LGPD art. 18 VI) e retenção pós-exclusão
+
+- Antes, atender uma solicitação de `EXCLUSAO` só mudava o status da solicitação; a exclusão era manual. Agora
+  `SolicitacoesTitularAdminService.ConcluirAsync` chama `IExclusaoContaService` **na mesma transação** quando a
+  solicitação é atendida. Recusar não altera a conta.
+- **Anonimizar, não apagar a linha de `Usuario`**: auditoria (imutável), aceites, vínculos e sessões têm FK para o
+  usuário. `Usuario.Anonimizar` troca nome por "Conta excluída", e-mail por `excluido-{id}@movevan.invalid`, CPF por um
+  valor de 11 dígitos derivado do Id com **dígito verificador inválido** (único e nunca colide com CPF real), telefone
+  por zeros e a senha por hash de valor aleatório; status `DESATIVADO` e `DataExclusao` preenchida (migration
+  `Fase8_ExclusaoConta`). E-mail e CPF originais ficam livres para um novo cadastro. Conta excluída **não pode ser
+  reativada nem suspensa** (409); conta de administrador não é excluída por este fluxo.
+- Responsável: vínculos pendentes cancelados e aprovados encerrados (auditados, com `VinculoEncerrado` na outbox),
+  acompanhamentos encerrados, passageiros desativados e anonimizados ("Passageiro removido", nascimento 1900-01-01),
+  endereços apagados e snapshot/ponto de destino das sessões de acompanhamento anonimizados.
+- Motorista: compartilhamento encerrado (motivo `CONTA_SUSPENSA`, reaproveitado), vínculos encerrados, histórico GPS e
+  última posição apagados, veículo apagado. A linha de `Motorista` e o código **ficam** (código nunca é reutilizado).
+- Ambos: sessões revogadas, tokens de recuperação, notificações e dispositivos apagados, `Detalhes` das solicitações
+  limpo. Notificações geradas depois para a conta excluída são descartadas pelo `TradutorEventos`. Auditoria
+  `CONTA_EXCLUIDA_TITULAR` com contagens.
+- **Retenção**: aceites (versão, data, IP) e sessões (IP, aparelho) ficam ligados à conta anônima por
+  `RETENCAO_CONTA_EXCLUIDA_DIAS` (padrão 1825 = 5 anos, CDC art. 27; mínimo 1825, máximo 3650). Depois disso o
+  `RetencaoContasExcluidasWorker` (diário; desligado no migrador e nos testes) apaga IPs/aparelhos e notificações
+  remanescentes. Idempotente.
+- **Auditoria não é apagada** (regra do projeto). Ela pode conter dados de identificação informados em reenvio de
+  cadastro (`PerfilService`). A política de privacidade foi ajustada para dizer que a auditoria é imutável e mantida
+  pelo tempo necessário à segurança e defesa de direitos (LGPD art. 16). **[confirmar]** prazo final da auditoria, se
+  o produto quiser um.
+- Consequência aceita: o motorista é avisado do encerramento com o nome já anonimizado ("Passageiro removido").
+
 ## 2026-12-08 — Documentos legais e páginas públicas (Google Play)
 
 - Produção não tinha documentos legais, e sem eles `CriarAceitesAsync` recusa todo cadastro. Faltava como

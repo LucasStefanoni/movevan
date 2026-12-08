@@ -49,6 +49,7 @@ public static class CatalogoParametros
     public const string GpsPrecisaoMaximaMetros = "GPS_MAX_ACCURACY_METERS";
     public const string GpsVelocidadeMaximaKmh = "GPS_MAX_SPEED_KMH";
     public const string GpsDesatualizadoSegundos = "GPS_STALE_SECONDS";
+    public const string RetencaoContaExcluidaDias = "RETENCAO_CONTA_EXCLUIDA_DIAS";
 
     public static readonly IReadOnlyList<DefinicaoParametro> Todos =
     [
@@ -64,7 +65,9 @@ public static class CatalogoParametros
         // Spec seção 17: limites de qualidade do GPS (valores iniciais a confirmar no piloto).
         new(GpsPrecisaoMaximaMetros, "100", "Precisão máxima aceita para um ponto GPS, em metros.", 10, 500),
         new(GpsVelocidadeMaximaKmh, "150", "Velocidade acima da qual um ponto é considerado impossível, em km/h.", 60, 300),
-        new(GpsDesatualizadoSegundos, "60", "Tempo sem posição nova para considerar a localização desatualizada, em segundos.", 20, 600)
+        new(GpsDesatualizadoSegundos, "60", "Tempo sem posição nova para considerar a localização desatualizada, em segundos.", 20, 600),
+        // LGPD / CDC art. 27: registros mínimos de conta excluída ficam guardados por 5 anos e depois são eliminados.
+        new(RetencaoContaExcluidaDias, "1825", "Retenção dos registros mínimos (IPs de acesso e aceites) de conta excluída, em dias.", 1825, 3650)
     ];
 
     public static DefinicaoParametro? Obter(string chave) =>

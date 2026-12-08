@@ -80,6 +80,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ILegalAdminService, LegalAdminService>();
         services.AddScoped<IDireitosTitularService, DireitosTitularService>();
         services.AddScoped<ISolicitacoesTitularAdminService, SolicitacoesTitularAdminService>();
+        services.AddScoped<IExclusaoContaService, ExclusaoContaService>();
+        services.AddScoped<IRetencaoContasExcluidasService, RetencaoContasExcluidasService>();
+        services.AddHostedService<MoveVan.Api.Modules.Legal.Infrastructure.RetencaoContasExcluidasWorker>();
         services.AddScoped<IOutbox, OutboxService>();
 
         // Location

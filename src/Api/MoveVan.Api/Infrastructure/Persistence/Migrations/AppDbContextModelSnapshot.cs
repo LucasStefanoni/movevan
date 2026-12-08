@@ -183,6 +183,12 @@ namespace MoveVan.Api.Infrastructure.Persistence.Migrations
                             Chave = "GPS_STALE_SECONDS",
                             Descricao = "Tempo sem posição nova para considerar a localização desatualizada, em segundos.",
                             Valor = "60"
+                        },
+                        new
+                        {
+                            Chave = "RETENCAO_CONTA_EXCLUIDA_DIAS",
+                            Descricao = "Retenção dos registros mínimos (IPs de acesso e aceites) de conta excluída, em dias.",
+                            Valor = "1825"
                         });
                 });
 
@@ -309,6 +315,9 @@ namespace MoveVan.Api.Infrastructure.Persistence.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime2(0)")
                         .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<DateTime?>("DataExclusao")
+                        .HasColumnType("datetime2(0)");
 
                     b.Property<DateTime?>("DataRejeicao")
                         .HasColumnType("datetime2(0)");

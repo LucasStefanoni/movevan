@@ -37,6 +37,7 @@ services:
       Notificacoes__Worker__Habilitado: "false"
       Acompanhamento__Worker__Habilitado: "false"
       Location__LimpezaGps__Habilitada: "false"
+      Legal__RetencaoContasExcluidas__Habilitada: "false"
     depends_on:
       sqlserver: { condition: service_healthy }
     networks: [interna]

@@ -212,6 +212,7 @@ internal sealed class SolicitacoesTitularAdminService(
     IUsuarioAtual administrador,
     IAuditoria auditoria,
     IOutbox outbox,
+    IExclusaoContaService exclusaoConta,
     IRelogio relogio) : ISolicitacoesTitularAdminService
 {
     public async Task<PaginaResultado<SolicitacaoTitularAdminDto>> ListarAsync(StatusSolicitacaoTitular? status, int pagina,
@@ -246,6 +247,14 @@ internal sealed class SolicitacoesTitularAdminService(
         catch (InvalidOperationException ex)
         {
             throw new ConflitoException(ex.Message);
+        }
+
+        // LGPD art. 18 VI: atender uma exclusão elimina/anonimiza a conta na mesma transação.
+        if (solicitacao is { Tipo: TipoSolicitacaoTitular.EXCLUSAO, Status: StatusSolicitacaoTitular.ATENDIDA })
+        {
+            var r = await exclusaoConta.ExcluirAsync(solicitacao.UsuarioId, administrador.Id, ct);
+            auditoria.Registrar(administrador.Id, AcoesAuditoria.ContaExcluidaTitular, "Usuario", r.UsuarioId.ToString(),
+                valoresNovos: new { r.Tipo, r.VinculosEncerrados, r.PassageirosAnonimizados, r.CompartilhamentoEncerrado, SolicitacaoId = id });
         }
 
         auditoria.Registrar(administrador.Id, AcoesAuditoria.SolicitacaoTitularConcluida, nameof(SolicitacaoTitular), id.ToString(),

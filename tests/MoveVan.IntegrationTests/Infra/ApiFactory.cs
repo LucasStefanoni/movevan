@@ -60,6 +60,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Cors:OrigensPermitidas:0", "http://localhost:5100");
         // Os testes chamam limpeza, outbox, entrega, ETA e espera diretamente, de forma determinística.
         builder.UseSetting("Location:LimpezaGps:Habilitada", "false");
+        builder.UseSetting("Legal:RetencaoContasExcluidas:Habilitada", "false");
         builder.UseSetting("Notificacoes:Worker:Habilitado", "false");
         builder.UseSetting("Acompanhamento:Worker:Habilitado", "false");
         builder.ConfigureServices(services =>

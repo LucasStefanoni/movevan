@@ -112,11 +112,12 @@ export class DocumentoPublicoPage {
 
       <h2>O que acontece depois</h2>
       <p>O pedido é analisado e respondido em até 15 dias, conforme a Lei Geral de Proteção de Dados (LGPD, art. 19).
-        Ao ser atendido, a conta é encerrada e os dados pessoais — cadastro, passageiros, endereços, vínculos e
-        histórico de localização — são excluídos ou anonimizados.</p>
-      <p>Alguns registros podem ser mantidos pelo prazo exigido em lei, como registros de acesso (Marco Civil da
-        Internet, art. 15) e registros de auditoria, apenas para cumprir obrigações legais. O histórico de localização
-        do motorista já é apagado automaticamente após 7 dias.</p>
+        Ao ser atendido, a conta é encerrada na hora e os dados pessoais — nome, e-mail, CPF, telefone, passageiros,
+        endereços, veículo e histórico de localização — são excluídos ou anonimizados. A conta não pode ser reativada.</p>
+      <p>Ficam guardados, ligados à conta já anonimizada, apenas os registros exigidos em lei: aceites dos termos e
+        registros de acesso (IP, data e aparelho), por 5 anos (Marco Civil da Internet, art. 15; Código de Defesa do
+        Consumidor, art. 27), e os registros de auditoria do sistema. O histórico de localização do motorista já é
+        apagado automaticamente após 7 dias.</p>
       <p>Mais detalhes na <a routerLink="/privacidade">Política de Privacidade</a>.</p>
       <rv-rodape-publico />
     </main>

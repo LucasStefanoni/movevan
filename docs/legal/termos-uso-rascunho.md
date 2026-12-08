@@ -7,8 +7,7 @@ em https://movevan.tech/termos.
 
 TERMOS DE USO DO MOVEVAN
 
-Estes termos regem o uso do aplicativo MoveVan, oferecido por 35.757.260 LUCAS MAGALHAES SALLES STEFANONI, CNPJ 35.757.260/0001-90
- ("MoveVan"). Ao criar uma conta, você declara que leu e concorda com estes Termos e com a Política de Privacidade.
+Estes termos regem o uso do aplicativo MoveVan, oferecido por 35.757.260 LUCAS MAGALHAES SALLES STEFANONI, CNPJ 35.757.260/0001-90 ("MoveVan"). Ao criar uma conta, você declara que leu e concorda com estes Termos e com a Política de Privacidade.
 
 1. O SERVIÇO
 
@@ -44,7 +43,7 @@ Usar o serviço para fins ilícitos; cadastrar dados de terceiros sem autorizaç
 
 7. LIMITAÇÃO DE RESPONSABILIDADE
 
-[CONFIRMAR com o jurídico, observando o Código de Defesa do Consumidor.] O MoveVan não responde pela prestação do serviço de transporte, pela conduta de motoristas ou responsáveis, nem por indisponibilidades causadas por falhas de conexão, do aparelho ou de serviços de terceiros.
+Nos limites permitidos pelo Código de Defesa do Consumidor, o MoveVan não responde pela prestação do serviço de transporte, pela conduta de motoristas ou responsáveis, nem por indisponibilidades causadas por falhas de conexão, do aparelho ou de serviços de terceiros.
 
 8. ENCERRAMENTO
 
@@ -56,6 +55,6 @@ Estes termos podem ser atualizados. A versão em vigor fica em https://movevan.t
 
 10. LEI E FORO
 
-Aplica-se a lei brasileira. Fica eleito o foro do domicílio do consumidor. [CONFIRMAR]
+Aplica-se a lei brasileira. Fica eleito o foro do domicílio do consumidor.
 
-Contato: [E-MAIL DE CONTATO]
+Contato: lucas.s.stefanoni@outlook.com · (11) 97592-5925

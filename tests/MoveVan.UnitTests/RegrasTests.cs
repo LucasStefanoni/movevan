@@ -323,7 +323,7 @@ public class ParametrosTests
     public void Catalogo_contem_todos_os_parametros_do_apendice_A()
     {
         var chaves = CatalogoParametros.Todos.Select(p => p.Chave).ToHashSet();
-        Assert.Equal(12, chaves.Count); // 9 do Apêndice A + 3 limites de GPS (spec seção 17)
+        Assert.Equal(13, chaves.Count); // 9 do Apêndice A + 3 limites de GPS (spec seção 17) + retenção de conta excluída
         Assert.Equal("20", CatalogoParametros.Obter(CatalogoParametros.MaxPassageirosPorMotorista)!.ValorInicial);
         Assert.Equal("10,5,2", CatalogoParametros.Obter(CatalogoParametros.EtaAlertThresholdsMinutes)!.ValorInicial);
     }
@@ -362,5 +362,68 @@ public class PaginacaoTests
         var request = new PaginaRequest(pagina, tamanho);
         Assert.Equal(paginaEsperada, request.PaginaNormalizada);
         Assert.Equal(tamanhoEsperado, request.TamanhoNormalizado);
+    }
+}
+
+public class ExclusaoContaUsuarioTests
+{
+    private static Usuario Aprovado(long id)
+    {
+        var u = new Usuario("Maria Silva", "maria@exemplo.com", "52998224725", "11987654321", "hash", TipoUsuario.RESPONSAVEL,
+            DateTime.UtcNow);
+        typeof(Usuario).GetProperty(nameof(Usuario.Id))!.SetValue(u, id);
+        u.Aprovar(1, DateTime.UtcNow);
+        return u;
+    }
+
+    [Theory]
+    [InlineData(1L)]
+    [InlineData(42L)]
+    [InlineData(999_999_999L)]
+    public void Cpf_anonimo_tem_11_digitos_e_digito_verificador_invalido(long id)
+    {
+        var cpf = Usuario.CpfAnonimo(id);
+        Assert.Equal(11, cpf.Length);
+        Assert.True(cpf.All(char.IsAsciiDigit));
+        Assert.False(Cpf.EhValido(cpf));
+    }
+
+    [Fact]
+    public void Cpf_anonimo_e_unico_por_id() =>
+        Assert.Equal(10_000, Enumerable.Range(1, 10_000).Select(i => Usuario.CpfAnonimo(i)).Distinct().Count());
+
+    [Fact]
+    public void Anonimizar_remove_dados_pessoais_e_desativa()
+    {
+        var u = Aprovado(42);
+        var agora = DateTime.UtcNow;
+        u.Anonimizar("novo-hash", agora);
+
+        Assert.Equal(Usuario.NomeContaExcluida, u.NomeCompleto);
+        Assert.Equal("excluido-42@movevan.invalid", u.Email);
+        Assert.Equal(Email.Normalizar(u.Email), u.EmailNormalizado);
+        Assert.Equal(Usuario.CpfAnonimo(42), u.Cpf);
+        Assert.Equal("00000000000", u.Telefone);
+        Assert.Equal("novo-hash", u.SenhaHash);
+        Assert.Equal(StatusCadastro.DESATIVADO, u.StatusCadastro);
+        Assert.Equal(agora, u.DataExclusao);
+        Assert.False(u.PodeAutenticar);
+    }
+
+    [Fact]
+    public void Conta_excluida_nao_e_reativada_nem_excluida_de_novo()
+    {
+        var u = Aprovado(7);
+        u.Anonimizar("h", DateTime.UtcNow);
+        Assert.Throws<InvalidOperationException>(u.Reativar);
+        Assert.Throws<InvalidOperationException>(() => u.Suspender(StatusCadastro.BLOQUEADO));
+        Assert.Throws<InvalidOperationException>(() => u.Anonimizar("h", DateTime.UtcNow));
+    }
+
+    [Fact]
+    public void Administrador_nao_e_anonimizado()
+    {
+        var admin = Usuario.ProvisionarAdministrador("Admin", "admin@exemplo.com", "52998224725", "hash", DateTime.UtcNow);
+        Assert.Throws<InvalidOperationException>(() => admin.Anonimizar("h", DateTime.UtcNow));
     }
 }
