@@ -7,7 +7,8 @@ em https://movevan.tech/termos.
 
 TERMOS DE USO DO MOVEVAN
 
-Estes termos regem o uso do aplicativo MoveVan, oferecido por [RAZÃO SOCIAL], CNPJ [CNPJ] ("MoveVan"). Ao criar uma conta, você declara que leu e concorda com estes Termos e com a Política de Privacidade.
+Estes termos regem o uso do aplicativo MoveVan, oferecido por 35.757.260 LUCAS MAGALHAES SALLES STEFANONI, CNPJ 35.757.260/0001-90
+ ("MoveVan"). Ao criar uma conta, você declara que leu e concorda com estes Termos e com a Política de Privacidade.
 
 1. O SERVIÇO
 
