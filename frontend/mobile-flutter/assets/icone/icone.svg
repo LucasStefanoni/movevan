@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1E88E5"/><stop offset="1" stop-color="#0D47A1"/></linearGradient></defs>
+  <rect width="1024" height="1024" fill="url(#g)"/>
+  <!-- pino grande -->
+  <path d="M512 880 C512 880 236 600 236 420 A276 276 0 1 1 788 420 C788 600 512 880 512 880 Z" fill="#FFFFFF"/>
+  <!-- van dentro do pino -->
+  <g transform="translate(512 430) scale(0.62) translate(-512 -540)">
+    <path d="M214 380 H650 Q690 380 716 408 L826 526 Q850 552 850 590 V660 Q850 700 810 700 H214 Q174 700 174 660 V420 Q174 380 214 380 Z" fill="#1565C0"/>
+    <rect x="220" y="422" width="110" height="98" rx="16" fill="#E3F2FD"/>
+    <rect x="350" y="422" width="110" height="98" rx="16" fill="#E3F2FD"/>
+    <rect x="480" y="422" width="110" height="98" rx="16" fill="#E3F2FD"/>
+    <path d="M612 422 H662 Q678 422 690 434 L772 520 H612 Z" fill="#E3F2FD"/>
+    <rect x="174" y="572" width="676" height="32" fill="#FFC107"/>
+    <circle cx="330" cy="700" r="84" fill="#FFFFFF"/>
+    <circle cx="330" cy="700" r="66" fill="#263238"/>
+    <circle cx="330" cy="700" r="26" fill="#ECEFF1"/>
+    <circle cx="694" cy="700" r="84" fill="#FFFFFF"/>
+    <circle cx="694" cy="700" r="66" fill="#263238"/>
+    <circle cx="694" cy="700" r="26" fill="#ECEFF1"/>
+  </g>
+</svg>
