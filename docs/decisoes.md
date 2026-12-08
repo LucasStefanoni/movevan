@@ -471,3 +471,17 @@ Por decisão do dono do produto, o custo da previsão de chegada (RF-13, Routes 
 - Ordem no cálculo: chave do motorista → `Eta:GoogleRoutes:ApiKey` do servidor (opcional) → ETA indisponível
   (RN-24). Em produção `ETA_PROVEDOR=GoogleRoutes` sem chave do servidor: só tem ETA quem cadastrou a própria.
 - A exclusão de conta (LGPD) apaga a chave junto com o veículo. Não gera auditoria: não é decisão administrativa.
+
+## 2026-12-08 — Busca por CEP e posição do marcador pelo endereço
+Teste em aparelho: ao digitar o CEP no cadastro do passageiro nada era preenchido e o mapa não saía do centro de
+São Paulo. A spec ("Ponto de embarque") pede que o responsável possa **pesquisar**, posicionar e arrastar o marcador.
+- CEP → rua, bairro, cidade e UF pelo **ViaCEP** (`viacep.com.br`, gratuito, sem chave). A consulta parte do app e
+  leva só o CEP (nenhum dado do usuário ou da criança). Campos que o CEP não informa (CEP geral de cidade pequena
+  vem sem rua/bairro) mantêm o que o usuário digitou. Sem resposta ou CEP inexistente: aviso e preenchimento manual.
+- Endereço → posição inicial do marcador pelo **geocodificador do próprio aparelho** (pacote `geocoding`: serviço
+  do Android/iOS, sem chave nem custo por requisição — evita a Geocoding API citada na decisão da Fase 6).
+  A posição é aproximada: o texto pede para conferir e arrastar até o ponto exato (portaria etc.). Dispara ao
+  achar o CEP e, se o usuário ainda não mexeu no marcador, ao concluir o número; o botão "Localizar endereço"
+  refaz a busca. Sem geocodificador (ex.: web) o marcador continua sendo posto à mão.
+- O mapa passa a acompanhar o marcador quando ele muda (CEP, "Minha localização"); antes a câmera ficava parada.
+- Fornecedores de mapas/geocoding entram na avaliação de fornecedores da LGPD (spec seção 10). **[confirmar]**

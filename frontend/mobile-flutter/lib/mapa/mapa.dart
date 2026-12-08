@@ -84,6 +84,9 @@ class _MapaMoveVanState extends State<MapaMoveVan> {
     // Acompanha a van enquanto ela se move.
     if (widget.van != null && widget.van != antigo.van) {
       _controle?.animateCamera(CameraUpdate.newLatLngBounds(_limites(), 64));
+    } else if (widget.van == null && widget.destino != antigo.destino) {
+      // Ponto de embarque mudou (busca por CEP, localização atual, toque): o mapa acompanha o marcador.
+      _controle?.animateCamera(CameraUpdate.newLatLng(widget.destino));
     }
   }
 

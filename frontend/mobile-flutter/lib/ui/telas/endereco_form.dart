@@ -2,17 +2,21 @@ import 'package:geolocator/geolocator.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/busca_endereco.dart';
 import '../../core/formatacao.dart';
 import '../../core/modelos.dart';
 import '../../mapa/mapa.dart';
 import '../comum.dart';
 
-/// Endereço e ponto exato de embarque (RF-06/RF-07, spec "Ponto de embarque"): campos manuais e marcador no mapa,
-/// que pode ser tocado/arrastado ou posicionado pela localização atual do aparelho.
+/// Endereço e ponto exato de embarque (RF-06/RF-07, spec "Ponto de embarque"): o CEP preenche os campos e posiciona
+/// o marcador no endereço; o marcador pode ser tocado/arrastado ou posicionado pela localização atual do aparelho.
 class EnderecoForm extends StatefulWidget {
-  const EnderecoForm({super.key, this.inicial});
+  const EnderecoForm({super.key, this.inicial, this.busca});
 
   final Endereco? inicial;
+
+  /// Busca de CEP/endereço; substituída nos testes.
+  final BuscaEndereco? busca;
 
   @override
   State<EnderecoForm> createState() => EnderecoFormState();
@@ -37,6 +41,30 @@ class EnderecoFormState extends State<EnderecoForm> {
       ? const LatLng(-23.55052, -46.633308)
       : LatLng(widget.inicial!.latitude, widget.inicial!.longitude);
   late bool _pontoDefinido = widget.inicial != null;
+
+  /// O usuário mexeu no marcador (toque, arraste ou localização atual): a busca pelo número não o sobrescreve.
+  late bool _pontoAjustado = widget.inicial != null;
+
+  late final BuscaEndereco _busca = widget.busca ?? BuscaEndereco();
+  /// Último CEP consultado (o CEP inicial de um endereço já salvo não é consultado de novo).
+  late String _ultimoCep;
+  bool _buscandoCep = false;
+  bool _localizando = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ultimoCep = Fmt.somenteDigitos(_cep.text);
+    _cep.addListener(_aoMudarCep);
+  }
+
+  @override
+  void dispose() {
+    for (final c in [_cep, _logradouro, _numero, _complemento, _bairro, _cidade, _estado, _condominio, _bloco, _unidade, _referencia]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
 
   /// Valida e devolve o endereço, ou null (com mensagens nos campos).
   Endereco? valor() {
@@ -64,9 +92,73 @@ class EnderecoFormState extends State<EnderecoForm> {
     );
   }
 
+  void _aoMudarCep() {
+    final cep = Fmt.somenteDigitos(_cep.text);
+    if (cep.length != 8 || cep == _ultimoCep) return;
+    _ultimoCep = cep;
+    _buscarCep(cep);
+  }
+
+  Future<void> _buscarCep(String cep) async {
+    setState(() => _buscandoCep = true);
+    EnderecoDoCep? e;
+    try {
+      e = await _busca.porCep(cep);
+    } on BuscaCepFalhou {
+      if (mounted) mostrarMensagem(context, 'Não foi possível consultar o CEP agora. Preencha o endereço.');
+      return;
+    } finally {
+      if (mounted) setState(() => _buscandoCep = false);
+    }
+    if (!mounted || Fmt.somenteDigitos(_cep.text) != cep) return; // CEP mudou durante a consulta
+    if (e == null) {
+      mostrarMensagem(context, 'CEP não encontrado. Confira o número ou preencha o endereço.');
+      return;
+    }
+    // CEP de cidade pequena vem sem rua/bairro: mantém o que o usuário já digitou.
+    void preencher(TextEditingController c, String v) {
+      if (v.isNotEmpty) c.text = v;
+    }
+
+    preencher(_logradouro, e.logradouro);
+    preencher(_bairro, e.bairro);
+    preencher(_cidade, e.cidade);
+    preencher(_estado, e.uf);
+    await _localizarNoMapa(automatico: true, sobrescrever: true);
+  }
+
+  /// Posiciona o marcador no endereço digitado. Automático: não avisa quando não encontra.
+  Future<void> _localizarNoMapa({bool automatico = false, bool sobrescrever = false}) async {
+    if (automatico && _pontoAjustado && !sobrescrever) return;
+    if (_cidade.text.trim().isEmpty || _logradouro.text.trim().isEmpty) {
+      if (!automatico) mostrarMensagem(context, 'Preencha CEP, rua e cidade para localizar no mapa.');
+      return;
+    }
+    setState(() => _localizando = true);
+    final p = await _busca.localizar(
+      logradouro: _logradouro.text,
+      numero: _numero.text,
+      bairro: _bairro.text,
+      cidade: _cidade.text,
+      uf: _estado.text,
+      cep: _cep.text,
+    );
+    if (!mounted) return;
+    setState(() {
+      _localizando = false;
+      if (p != null) {
+        _ponto = LatLng(p.latitude, p.longitude);
+        _pontoDefinido = true;
+        _pontoAjustado = false;
+      }
+    });
+    if (p == null && !automatico) mostrarMensagem(context, 'Endereço não encontrado no mapa. Toque no mapa para marcar o ponto.');
+  }
+
   void _marcar(LatLng p) => setState(() {
         _ponto = p;
         _pontoDefinido = true;
+        _pontoAjustado = true;
       });
 
   Future<void> _usarLocalizacaoAtual() async {
@@ -83,7 +175,8 @@ class EnderecoFormState extends State<EnderecoForm> {
   @override
   Widget build(BuildContext context) {
     String? obrigatorio(String? v) => (v ?? '').trim().isEmpty ? 'Obrigatório.' : null;
-    Widget campo(TextEditingController c, String rotulo, {String? Function(String?)? validar, TextInputType? teclado, int flex = 1}) =>
+    Widget campo(TextEditingController c, String rotulo,
+            {String? Function(String?)? validar, TextInputType? teclado, int flex = 1, Widget? sufixo, ValueChanged<String>? aoConcluir}) =>
         Expanded(
           flex: flex,
           child: Padding(
@@ -91,21 +184,28 @@ class EnderecoFormState extends State<EnderecoForm> {
             child: TextFormField(
               controller: c,
               keyboardType: teclado,
-              decoration: InputDecoration(labelText: rotulo, border: const OutlineInputBorder(), isDense: true),
+              decoration: InputDecoration(labelText: rotulo, border: const OutlineInputBorder(), isDense: true, suffixIcon: sufixo),
               validator: validar,
+              onFieldSubmitted: aoConcluir,
             ),
           ),
         );
+    const carregando = SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2));
 
     return Form(
       key: _form,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
-          campo(_cep, 'CEP', teclado: TextInputType.number,
+          campo(_cep, 'CEP',
+              teclado: TextInputType.number,
+              sufixo: _buscandoCep ? const Padding(padding: EdgeInsets.all(12), child: carregando) : null,
               validar: (v) => Fmt.somenteDigitos(v ?? '').length == 8 ? null : 'CEP com 8 dígitos.'),
           campo(_estado, 'UF', validar: (v) => (v ?? '').trim().length == 2 ? null : 'UF.'),
         ]),
-        Row(children: [campo(_logradouro, 'Rua/Avenida', validar: obrigatorio, flex: 2), campo(_numero, 'Número', validar: obrigatorio)]),
+        Row(children: [
+          campo(_logradouro, 'Rua/Avenida', validar: obrigatorio, flex: 2),
+          campo(_numero, 'Número', validar: obrigatorio, aoConcluir: (_) => _localizarNoMapa(automatico: true)),
+        ]),
         Row(children: [campo(_complemento, 'Complemento'), campo(_bairro, 'Bairro', validar: obrigatorio)]),
         Row(children: [campo(_cidade, 'Cidade', validar: obrigatorio)]),
         Row(children: [campo(_condominio, 'Condomínio (opcional)')]),
@@ -114,18 +214,24 @@ class EnderecoFormState extends State<EnderecoForm> {
         const SizedBox(height: 4),
         Text('Ponto exato de embarque', style: Theme.of(context).textTheme.titleSmall),
         Text(
-          _pontoDefinido
-              ? 'Toque no mapa ou arraste o marcador para ajustar (ex.: a portaria do condomínio).'
-              : 'Toque no mapa no local onde a criança embarca, ou use sua localização atual.',
+          !_pontoDefinido
+              ? 'Digite o CEP para posicionar o mapa, toque no local onde a criança embarca ou use sua localização atual.'
+              : _pontoAjustado
+                  ? 'Toque no mapa ou arraste o marcador para ajustar (ex.: a portaria do condomínio).'
+                  : 'Marcador posicionado pelo endereço (aproximado). Confira e arraste até o local exato de embarque.',
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
         MapaMoveVan(destino: _ponto, aoMoverDestino: _marcar, altura: 260),
         const SizedBox(height: 8),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton.icon(onPressed: _usarLocalizacaoAtual, icon: const Icon(Icons.my_location), label: const Text('Minha localização')),
-        ),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          OutlinedButton.icon(
+            onPressed: _localizando ? null : () => _localizarNoMapa(),
+            icon: _localizando ? carregando : const Icon(Icons.travel_explore),
+            label: const Text('Localizar endereço'),
+          ),
+          OutlinedButton.icon(onPressed: _usarLocalizacaoAtual, icon: const Icon(Icons.my_location), label: const Text('Minha localização')),
+        ]),
         if (_pontoDefinido) Text('Ponto marcado no mapa.', style: Theme.of(context).textTheme.bodySmall),
       ]),
     );
