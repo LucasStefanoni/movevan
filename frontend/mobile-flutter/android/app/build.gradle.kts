@@ -29,7 +29,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "br.com.movevan.app"
+        // Nome de pacote registrado no Google Play (permanente). Ver docs/decisoes.md.
+        applicationId = "movevan.br"
         manifestPlaceholders["MAPS_API_KEY"] = propriedadesLocais.getProperty("MAPS_API_KEY", "")
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
