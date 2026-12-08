@@ -18,7 +18,7 @@ internal sealed class ProvedorRotasSimulado : IProvedorRotas
     public string Nome => "Simulador";
 
     public Task<IReadOnlyList<ResultadoRota>> CalcularAsync(Coordenada origem, IReadOnlyList<Coordenada> destinos,
-        CancellationToken ct)
+        string? chaveApi, CancellationToken ct)
     {
         IReadOnlyList<ResultadoRota> resultado = destinos.Select((d, i) =>
         {
@@ -45,7 +45,7 @@ internal sealed class ProvedorRotasIndisponivel : IProvedorRotas
     public string Nome => "Indisponivel";
 
     public Task<IReadOnlyList<ResultadoRota>> CalcularAsync(Coordenada origem, IReadOnlyList<Coordenada> destinos,
-        CancellationToken ct) =>
+        string? chaveApi, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ResultadoRota>>(destinos.Select((_, i) => new ResultadoRota(i, false, null, null)).ToList());
 }
 
@@ -72,9 +72,12 @@ internal sealed class ProvedorGoogleRoutes(HttpClient http, Microsoft.Extensions
     };
 
     public async Task<IReadOnlyList<ResultadoRota>> CalcularAsync(Coordenada origem, IReadOnlyList<Coordenada> destinos,
-        CancellationToken ct)
+        string? chaveApi, CancellationToken ct)
     {
         if (destinos.Count == 0) return [];
+        // Chave do motorista primeiro (custo na conta dele); sem ela, a do servidor; sem nenhuma, ETA indisponível.
+        var chave = !string.IsNullOrWhiteSpace(chaveApi) ? chaveApi : options.Value.ApiKey;
+        if (string.IsNullOrWhiteSpace(chave)) return Indisponivel(destinos.Count);
 
         object Ponto(Coordenada c) => new { waypoint = new { location = new { latLng = new { latitude = c.Latitude, longitude = c.Longitude } } } };
         using var request = new HttpRequestMessage(HttpMethod.Post, options.Value.Endpoint)
@@ -87,7 +90,7 @@ internal sealed class ProvedorGoogleRoutes(HttpClient http, Microsoft.Extensions
                 routingPreference = "TRAFFIC_AWARE"
             }, options: Json)
         };
-        request.Headers.Add("X-Goog-Api-Key", options.Value.ApiKey);
+        request.Headers.Add("X-Goog-Api-Key", chave);
         request.Headers.Add("X-Goog-FieldMask", "originIndex,destinationIndex,duration,distanceMeters,status,condition");
 
         try

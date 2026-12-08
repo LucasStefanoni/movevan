@@ -37,6 +37,7 @@ services:
       Notificacoes__Worker__Habilitado: "false"
       Acompanhamento__Worker__Habilitado: "false"
       Location__LimpezaGps__Habilitada: "false"
+      Eta__ChavesMotorista__ChaveMestra: ${ETA_CHAVE_MESTRA:?defina ETA_CHAVE_MESTRA}
       Legal__RetencaoContasExcluidas__Habilitada: "false"
     depends_on:
       sqlserver: { condition: service_healthy }
@@ -52,6 +53,7 @@ services:
       AllowedHosts: ${DOMINIO:?defina DOMINIO}
       Eta__Provedor: ${ETA_PROVEDOR:-Indisponivel}
       Eta__GoogleRoutes__ApiKey: ${GOOGLE_ROUTES_API_KEY:-}
+      Eta__ChavesMotorista__ChaveMestra: ${ETA_CHAVE_MESTRA:?defina ETA_CHAVE_MESTRA}
       Notificacoes__Push__Provedor: ${PUSH_PROVEDOR:-Desligado}
       Notificacoes__Firebase__CredenciaisArquivo: /run/secrets/firebase.json
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}

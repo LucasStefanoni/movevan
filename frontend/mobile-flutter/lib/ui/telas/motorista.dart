@@ -35,6 +35,10 @@ class _TelaInicioMotoristaState extends State<TelaInicioMotorista> {
           carregar: () => context.servicos.api.veiculo(),
           construir: (context, veiculo, _) => _CartaoVeiculo(veiculo: veiculo, aoSalvar: () => setState(() => _chave = UniqueKey())),
         ),
+        Carregavel<ChaveRotas>(
+          carregar: () => context.servicos.api.chaveRotas(),
+          construir: (context, chave, recarregar) => _CartaoChaveRotas(chave: chave, aoMudar: recarregar),
+        ),
       ]),
     );
   }
@@ -168,5 +172,149 @@ class _CartaoVeiculoState extends State<_CartaoVeiculo> {
         },
       ),
     ]);
+  }
+}
+
+/// Chave Google própria do motorista (Routes API): a previsão de chegada da van dele é cobrada na conta Google dele.
+/// A chave nunca volta do servidor; o app mostra só os 4 últimos caracteres.
+class _CartaoChaveRotas extends StatefulWidget {
+  const _CartaoChaveRotas({required this.chave, required this.aoMudar});
+
+  final ChaveRotas chave;
+  final Future<void> Function() aoMudar;
+
+  @override
+  State<_CartaoChaveRotas> createState() => _CartaoChaveRotasState();
+}
+
+class _CartaoChaveRotasState extends State<_CartaoChaveRotas> {
+  bool _editando = false;
+  bool _oculta = true;
+  final _campo = TextEditingController();
+  ApiException? _erro;
+
+  @override
+  void dispose() {
+    _campo.dispose();
+    super.dispose();
+  }
+
+  Future<void> _salvar() async {
+    try {
+      await context.servicos.api.salvarChaveRotas(_campo.text.trim());
+      _campo.clear();
+      setState(() {
+        _erro = null;
+        _editando = false;
+      });
+      await widget.aoMudar();
+    } on ApiException catch (e) {
+      setState(() => _erro = e);
+      rethrow;
+    }
+  }
+
+  Future<void> _remover() async {
+    final ok = await confirmar(
+      context,
+      titulo: 'Remover chave',
+      mensagem: 'Sem a chave, os responsáveis continuam vendo a van no mapa, mas sem a previsão de chegada.',
+      acao: 'Remover',
+    );
+    if (!ok || !mounted) return;
+    await context.servicos.api.removerChaveRotas();
+    await widget.aoMudar();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    final c = widget.chave;
+    if (!_editando) {
+      return Secao(
+        titulo: 'Previsão de chegada',
+        acao: c.configurada ? TextButton(onPressed: () => setState(() => _editando = true), child: const Text('Trocar')) : null,
+        filhos: c.configurada
+            ? [
+                Row(children: [
+                  Icon(Icons.check_circle, color: tema.colorScheme.primary, size: 20),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text('Chave Google cadastrada (final ${c.final_})')),
+                ]),
+                if (c.dataAtualizacao != null)
+                  Text('Atualizada em ${Fmt.dataHora(c.dataAtualizacao!.toLocal())}', style: tema.textTheme.bodySmall),
+                const SizedBox(height: 4),
+                const Text('Os responsáveis recebem a previsão de chegada da sua van. As consultas são cobradas na sua conta Google.'),
+                const SizedBox(height: 12),
+                BotaoAcao(texto: 'Remover chave', secundario: true, icone: Icons.delete_outline, aoPressionar: _remover),
+              ]
+            : [
+                const Text('Para os responsáveis verem em quantos minutos a van chega, cadastre a sua chave da Google Maps '
+                    'Platform (Routes API). As consultas são cobradas na sua conta Google.'),
+                const SizedBox(height: 4),
+                Text('Sem a chave, a van aparece no mapa normalmente, mas sem a previsão de chegada.', style: tema.textTheme.bodySmall),
+                const SizedBox(height: 12),
+                BotaoAcao(texto: 'Cadastrar chave', icone: Icons.key, aoPressionar: () async => setState(() => _editando = true)),
+              ],
+      );
+    }
+
+    return Secao(titulo: c.configurada ? 'Trocar chave Google' : 'Cadastrar chave Google', filhos: [
+      const _ComoConseguirChave(),
+      const SizedBox(height: 12),
+      TextField(
+        controller: _campo,
+        obscureText: _oculta,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: InputDecoration(
+          labelText: 'Chave da API (começa com AIza)',
+          border: const OutlineInputBorder(),
+          isDense: true,
+          errorText: _erro?.campo('chave') ?? _erro?.mensagem,
+          errorMaxLines: 4,
+          suffixIcon: IconButton(
+            tooltip: _oculta ? 'Mostrar' : 'Ocultar',
+            icon: Icon(_oculta ? Icons.visibility : Icons.visibility_off),
+            onPressed: () => setState(() => _oculta = !_oculta),
+          ),
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text('Ao salvar, o MoveVan faz um teste com o Google (1 consulta na sua conta).', style: tema.textTheme.bodySmall),
+      const SizedBox(height: 12),
+      BotaoAcao(texto: 'Salvar chave', aoPressionar: _salvar),
+      const SizedBox(height: 8),
+      BotaoAcao(
+        texto: 'Cancelar',
+        secundario: true,
+        aoPressionar: () async => setState(() {
+          _campo.clear();
+          _erro = null;
+          _editando = false;
+        }),
+      ),
+    ]);
+  }
+}
+
+class _ComoConseguirChave extends StatelessWidget {
+  const _ComoConseguirChave();
+
+  @override
+  Widget build(BuildContext context) {
+    return ExpansionTile(
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.only(bottom: 8),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      title: const Text('Como conseguir a chave'),
+      children: const [
+        Text('1. Entre em console.cloud.google.com com a sua conta Google e crie um projeto.'),
+        Text('2. Ative o faturamento do projeto (o Google dá uma cota gratuita mensal).'),
+        Text('3. Em "APIs e serviços", ative a "Routes API".'),
+        Text('4. Em "Credenciais", crie uma chave de API e restrinja-a à Routes API.'),
+        Text('5. Copie a chave e cole abaixo. Dica: crie um alerta de orçamento para acompanhar os gastos.'),
+      ],
+    );
   }
 }

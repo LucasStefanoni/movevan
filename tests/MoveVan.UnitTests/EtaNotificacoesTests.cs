@@ -63,7 +63,7 @@ public class GoogleRoutesTests
     {
         var sim = new ProvedorRotasSimulado();
         var r = await sim.CalcularAsync(new Coordenada(-23.60m, -46.65m),
-            [new Coordenada(-23.59m, -46.65m), new Coordenada(-23.55m, -46.65m)], CancellationToken.None);
+            [new Coordenada(-23.59m, -46.65m), new Coordenada(-23.55m, -46.65m)], null, CancellationToken.None);
         Assert.True(r[0].DuracaoSegundos < r[1].DuracaoSegundos);
     }
 }

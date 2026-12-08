@@ -192,6 +192,43 @@ namespace MoveVan.Api.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("MoveVan.Api.Modules.EtaRouting.Domain.ChaveRotasMotorista", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<long>("Id"));
+
+                    b.Property<string>("ChaveCifrada")
+                        .IsRequired()
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<DateTime?>("DataAtualizacao")
+                        .HasColumnType("datetime2(0)");
+
+                    b.Property<DateTime>("DataCadastro")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime2(0)")
+                        .HasDefaultValueSql("SYSUTCDATETIME()");
+
+                    b.Property<string>("Final")
+                        .IsRequired()
+                        .HasColumnType("varchar(4)");
+
+                    b.Property<long>("MotoristaId")
+                        .HasColumnType("bigint");
+
+                    b.HasKey("Id")
+                        .HasName("PK_ChaveRotasMotorista");
+
+                    b.HasIndex("MotoristaId")
+                        .IsUnique()
+                        .HasDatabaseName("UQ_ChaveRotasMotorista_Motorista");
+
+                    b.ToTable("ChaveRotasMotorista", "dbo");
+                });
+
             modelBuilder.Entity("MoveVan.Api.Modules.Identity.Domain.SessaoAutenticacao", b =>
                 {
                     b.Property<long>("Id")
@@ -1273,6 +1310,16 @@ namespace MoveVan.Api.Infrastructure.Persistence.Migrations
                         .HasForeignKey("AtualizadoPorUsuarioId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .HasConstraintName("FK_ParametroSistema_Usuario");
+                });
+
+            modelBuilder.Entity("MoveVan.Api.Modules.EtaRouting.Domain.ChaveRotasMotorista", b =>
+                {
+                    b.HasOne("MoveVan.Api.Modules.SchoolTransport.Domain.Motorista", null)
+                        .WithOne()
+                        .HasForeignKey("MoveVan.Api.Modules.EtaRouting.Domain.ChaveRotasMotorista", "MotoristaId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired()
+                        .HasConstraintName("FK_ChaveRotasMotorista_Motorista");
                 });
 
             modelBuilder.Entity("MoveVan.Api.Modules.Identity.Domain.SessaoAutenticacao", b =>

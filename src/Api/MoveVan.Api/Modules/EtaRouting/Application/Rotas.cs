@@ -12,7 +12,9 @@ public sealed record ResultadoRota(int Indice, bool Sucesso, int? DuracaoSegundo
 public interface IProvedorRotas
 {
     string Nome { get; }
-    Task<IReadOnlyList<ResultadoRota>> CalcularAsync(Coordenada origem, IReadOnlyList<Coordenada> destinos, CancellationToken ct);
+    /// <param name="chaveApi">Chave própria do motorista; null usa a chave do servidor, se houver.</param>
+    Task<IReadOnlyList<ResultadoRota>> CalcularAsync(Coordenada origem, IReadOnlyList<Coordenada> destinos, string? chaveApi,
+        CancellationToken ct);
 }
 
 /// <summary>RF-14: escolhe o limiar de chegada a alertar. Função pura.</summary>

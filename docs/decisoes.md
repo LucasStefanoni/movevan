@@ -442,3 +442,32 @@ publicação. A troca foi completa: textos, solução, projetos, namespaces, pac
   segundo plano (FCM/SignalR, retry, idempotência) é da Fase 6.
 - Bloqueio, desativação e reativação: ver a revisão de 2026-11-26 no topo deste arquivo.
 - MFA de administrador: fora do MVP (revisão de 2026-11-26).
+
+## 2026-12-08 — Nome de pacote Android: `movevan.br`
+
+O app foi registrado no Google Play Console com o nome de pacote `movevan.br`, que é permanente.
+Por decisão do dono do produto, o `applicationId` Android passou de `br.com.movevan.app` para
+`movevan.br`, em vez de recriar o app no Play Console. O `namespace` Kotlin (`br.com.movevan.movevan`)
+e o bundle iOS não mudam. Consequências:
+- A restrição da chave do Google Maps (Android) usa o pacote `movevan.br` + SHA-1 dos certificados
+  (upload e, após o primeiro envio, a chave de assinatura do Play).
+- Instalações de teste com o pacote antigo são outro aplicativo: desinstalar antes de instalar o novo.
+
+## 2026-12-08 — Chave Google própria de cada motorista para o ETA
+
+Por decisão do dono do produto, o custo da previsão de chegada (RF-13, Routes API `computeRouteMatrix` com
+`TRAFFIC_AWARE`) fica na conta Google de cada motorista, e não na do MoveVan.
+- Escopo: **só o ETA** (servidor). O mapa do app (Maps SDK for Android) continua com a chave única do app,
+  gravada no APK: o Google não cobra carregamentos de mapa no SDK móvel e a chave não pode ser trocada por
+  usuário em tempo de execução.
+- O motorista cadastra, troca ou remove a chave em "Previsão de chegada", abaixo do veículo
+  (`GET/PUT/DELETE /api/v1/motorista/chave-rotas`). Antes de gravar, o servidor confere o formato
+  (`AIza` + 35) e faz uma matriz 1×1 real com a chave (1 elemento na conta do motorista); recusa chave inválida
+  ou sem a Routes API/faturamento ativos, com mensagem orientando o motorista.
+- Armazenamento: tabela `ChaveRotasMotorista` (uma por motorista), só a forma cifrada (AES-256-GCM, id do
+  motorista como dado associado) e os 4 últimos caracteres. A chave nunca volta para nenhum cliente.
+  Chave-mestra em `Eta:ChavesMotorista:ChaveMestra` (`ETA_CHAVE_MESTRA`), obrigatória em produção; trocá-la
+  invalida as chaves gravadas (o ETA desses motoristas fica indisponível até recadastrarem).
+- Ordem no cálculo: chave do motorista → `Eta:GoogleRoutes:ApiKey` do servidor (opcional) → ETA indisponível
+  (RN-24). Em produção `ETA_PROVEDOR=GoogleRoutes` sem chave do servidor: só tem ETA quem cadastrou a própria.
+- A exclusão de conta (LGPD) apaga a chave junto com o veículo. Não gera auditoria: não é decisão administrativa.

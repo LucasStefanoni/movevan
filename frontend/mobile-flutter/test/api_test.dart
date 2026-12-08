@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:movevan/core/api.dart';
 import 'package:movevan/core/modelos.dart';
+import 'package:movevan/core/movevan_api.dart';
 
 class ArmazenamentoMemoria implements ArmazenamentoTokens {
   ArmazenamentoMemoria([this.refresh]);
@@ -110,5 +111,30 @@ void main() {
 
     await expectLater(api.postPublico('/auth/login', {}), throwsA(isA<ApiException>()));
     expect(caminhos, ['/api/v1/auth/login']);
+  });
+
+  test('chave de rotas: GET, PUT com a chave no corpo e DELETE; a resposta só traz o final', () async {
+    final chamadas = <String>[];
+    final cliente = MockClient((r) async {
+      chamadas.add('${r.method} ${r.url.path} ${r.body}');
+      if (r.method == 'DELETE') return http.Response('', 204);
+      final put = r.method == 'PUT';
+      return json({'configurada': put, 'final': put ? 'stuv' : null, 'dataAtualizacao': put ? '2026-12-08T18:00:00Z' : null});
+    });
+    final api = MoveVanApi(ApiClient(baseUrl: 'http://api', armazenamento: ArmazenamentoMemoria('r'), http: cliente)
+      ..definirTokens(Tokens.fromJson(tokens('1'))));
+
+    expect((await api.chaveRotas()).configurada, isFalse);
+    final salva = await api.salvarChaveRotas('AIzaSyA1234567890abcdefghijklmnopqrstuv');
+    expect(salva.configurada, isTrue);
+    expect(salva.final_, 'stuv');
+    expect(salva.dataAtualizacao, DateTime.utc(2026, 12, 8, 18));
+    await api.removerChaveRotas();
+
+    expect(chamadas, [
+      'GET /api/v1/motorista/chave-rotas ',
+      'PUT /api/v1/motorista/chave-rotas {"chave":"AIzaSyA1234567890abcdefghijklmnopqrstuv"}',
+      'DELETE /api/v1/motorista/chave-rotas ',
+    ]);
   });
 }

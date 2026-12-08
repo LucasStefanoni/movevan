@@ -103,6 +103,14 @@ class MoveVanApi {
   Future<Veiculo> salvarVeiculo(String modelo, String placa, int ano, String cor) async => Veiculo.fromJson(
       await _api.put('/motorista/veiculo', {'modelo': modelo, 'placa': placa, 'ano': ano, 'cor': cor}) as Map<String, dynamic>);
 
+  /// Chave Google própria do motorista para a previsão de chegada. A API nunca devolve a chave, só o final.
+  Future<ChaveRotas> chaveRotas() async => ChaveRotas.fromJson(await _api.get('/motorista/chave-rotas') as Map<String, dynamic>);
+
+  Future<ChaveRotas> salvarChaveRotas(String chave) async =>
+      ChaveRotas.fromJson(await _api.put('/motorista/chave-rotas', {'chave': chave}) as Map<String, dynamic>);
+
+  Future<void> removerChaveRotas() => _api.delete('/motorista/chave-rotas');
+
   Future<Compartilhamento> iniciarCompartilhamento() async =>
       Compartilhamento.fromJson(await _api.post('/motorista/compartilhamentos/iniciar') as Map<String, dynamic>);
 

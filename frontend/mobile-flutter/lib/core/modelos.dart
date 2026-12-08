@@ -357,3 +357,18 @@ class SolicitacaoTitular {
   final DateTime dataSolicitacao;
   final String? resposta;
 }
+
+/// Chave Google (Routes API) do motorista: só o estado e os 4 últimos caracteres.
+class ChaveRotas {
+  ChaveRotas({required this.configurada, this.final_, this.dataAtualizacao});
+
+  factory ChaveRotas.fromJson(Map<String, dynamic> j) => ChaveRotas(
+        configurada: j['configurada'] as bool,
+        final_: j['final'] as String?,
+        dataAtualizacao: j['dataAtualizacao'] == null ? null : DateTime.parse(j['dataAtualizacao'] as String),
+      );
+
+  final bool configurada;
+  final String? final_;
+  final DateTime? dataAtualizacao;
+}

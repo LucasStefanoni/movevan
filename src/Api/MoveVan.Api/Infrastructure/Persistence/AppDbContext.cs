@@ -22,6 +22,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Passageiro> Passageiros => Set<Passageiro>();
     public DbSet<Endereco> Enderecos => Set<Endereco>();
     public DbSet<Veiculo> Veiculos => Set<Veiculo>();
+    public DbSet<MoveVan.Api.Modules.EtaRouting.Domain.ChaveRotasMotorista> ChavesRotasMotorista =>
+        Set<MoveVan.Api.Modules.EtaRouting.Domain.ChaveRotasMotorista>();
     public DbSet<VinculoMotoristaPassageiro> Vinculos => Set<VinculoMotoristaPassageiro>();
     public DbSet<SessaoAcompanhamento> SessoesAcompanhamento => Set<SessaoAcompanhamento>();
     public DbSet<MoveVan.Api.Modules.Location.Domain.SessaoCompartilhamento> SessoesCompartilhamento =>

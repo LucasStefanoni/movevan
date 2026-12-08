@@ -84,6 +84,7 @@ class ApiClient {
   Future<dynamic> post(String caminho, [Object? corpo]) => _enviar('POST', caminho, corpo);
   Future<dynamic> put(String caminho, Object? corpo) => _enviar('PUT', caminho, corpo);
   Future<dynamic> patch(String caminho, [Object? corpo]) => _enviar('PATCH', caminho, corpo);
+  Future<dynamic> delete(String caminho) => _enviar('DELETE', caminho, null);
 
   /// Chamadas de autenticação: sem Bearer e sem renovação automática.
   Future<dynamic> postPublico(String caminho, Object? corpo) => _enviar('POST', caminho, corpo, autenticar: false);

@@ -33,6 +33,7 @@ public interface IEtaService
 internal sealed class EtaService(
     AppDbContext db,
     IProvedorRotas provedor,
+    ICifraChaveRotas cifra,
     IParametrosSistema parametros,
     IPublicadorEta publicador,
     IRelogio relogio,
@@ -65,6 +66,10 @@ internal sealed class EtaService(
             .Where(c => motoristas.Contains(c.MotoristaId) && c.Status == StatusCompartilhamento.ATIVA && c.DataUltimaCaptura != null)
             .Select(c => new { c.MotoristaId, c.UltimaLatitude, c.UltimaLongitude, c.DataUltimaCaptura })
             .ToDictionaryAsync(c => c.MotoristaId, ct);
+        // Chave própria de cada motorista (decisoes.md 2026-12-08): o custo do ETA da van fica na conta Google dele.
+        var chaves = await db.ChavesRotasMotorista.AsNoTracking()
+            .Where(c => motoristas.Contains(c.MotoristaId))
+            .ToDictionaryAsync(c => c.MotoristaId, c => c.ChaveCifrada, ct);
 
         int calculadas = 0, indisponiveis = 0, alertas = 0;
         foreach (var grupo in sessoes.GroupBy(s => s.MotoristaId))
@@ -89,8 +94,9 @@ internal sealed class EtaService(
             if (devidas.Count == 0) continue;
 
             var origem = new Coordenada(pos!.UltimaLatitude!.Value, pos.UltimaLongitude!.Value);
+            var chaveMotorista = chaves.TryGetValue(grupo.Key, out var cifrada) ? cifra.Decifrar(cifrada, grupo.Key) : null;
             var resultados = await provedor.CalcularAsync(origem,
-                devidas.Select(s => new Coordenada(s.DestinoLatitude, s.DestinoLongitude)).ToList(), ct);
+                devidas.Select(s => new Coordenada(s.DestinoLatitude, s.DestinoLongitude)).ToList(), chaveMotorista, ct);
 
             for (var i = 0; i < devidas.Count; i++)
             {

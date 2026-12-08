@@ -145,4 +145,54 @@ void main() {
     expect(link.toString(), startsWith('https://wa.me/5511966309382?text='));
     expect(link.queryParameters['text'], 'Olá! Preciso de ajuda com o app MoveVan.');
   });
+
+  testWidgets('motorista cadastra a chave Google e o cartão passa a mostrar só o final', (tester) async {
+    tester.view.physicalSize = const Size(1080, 7200);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    var configurada = false;
+    String? corpoEnviado;
+    final s = _servicos((r) async {
+      switch ((r.method, r.url.path)) {
+        case (_, '/api/v1/auth/refresh'):
+          return json(tokens('1')..['tipoUsuario'] = 'MOTORISTA');
+        case (_, '/api/v1/me'):
+          return json({
+            'id': 9, 'nomeCompleto': 'Carlos Andrade', 'email': 'carlos@exemplo.com', 'cpf': '52998224725',
+            'telefone': '11912345678', 'tipoUsuario': 'MOTORISTA', 'statusCadastro': 'APROVADO',
+            'motivoReprovacao': null, 'codigoMotorista': '8047',
+          });
+        case ('PUT', '/api/v1/motorista/chave-rotas'):
+          corpoEnviado = r.body;
+          configurada = true;
+          return json({'configurada': true, 'final': 'stuv', 'dataAtualizacao': '2026-12-08T18:00:00Z'});
+        case ('GET', '/api/v1/motorista/chave-rotas'):
+          return json({'configurada': configurada, 'final': configurada ? 'stuv' : null,
+            'dataAtualizacao': configurada ? '2026-12-08T18:00:00Z' : null});
+        default:
+          return json({}, 404);
+      }
+    }, refresh: 'refresh-salvo');
+
+    await tester.pumpWidget(MoveVanApp(servicos: s));
+    await s.sessao.restaurar();
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Cadastrar chave'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cadastrar chave'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, ' AIzaSyA1234567890abcdefghijklmnopqrstuv ');
+    await tester.ensureVisible(find.text('Salvar chave'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Salvar chave'));
+    await tester.pumpAndSettle();
+
+    expect(corpoEnviado, '{"chave":"AIzaSyA1234567890abcdefghijklmnopqrstuv"}');
+    expect(find.text('Algo deu errado. Tente novamente.'), findsNothing);
+    await tester.ensureVisible(find.text('Chave Google cadastrada (final stuv)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Chave Google cadastrada (final stuv)'), findsOneWidget);
+    expect(find.textContaining('AIza'), findsNothing);
+  });
 }

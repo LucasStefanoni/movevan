@@ -100,7 +100,7 @@ public class ExclusaoContaTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Exclusao_do_motorista_encerra_gps_remove_veiculo_e_historico_e_preserva_o_codigo()
+    public async Task Exclusao_do_motorista_encerra_gps_remove_veiculo_chave_rotas_e_historico_e_preserva_o_codigo()
     {
         var (conta, codigo, motorista) = await api.MotoristaAprovadoAsync();
         var (_, responsavel) = await api.ResponsavelAprovadoAsync();
@@ -108,6 +108,8 @@ public class ExclusaoContaTests(ApiFactory api)
         var vinculoId = await VincularAsync(responsavel, passageiroId, codigo);
         await ApiFactory.Garantir(await motorista.PutAsJsonAsync("/api/v1/motorista/veiculo",
             new { modelo = "Sprinter", placa = $"EXC{Random.Shared.Next(1000, 9999)}", ano = 2020, cor = "Branca" }), HttpStatusCode.Created);
+        await ApiFactory.Garantir(await motorista.PutAsJsonAsync("/api/v1/motorista/chave-rotas",
+            new { chave = "AIzaSyA1234567890abcdefghijklmnopqrstuv" }), HttpStatusCode.OK);
         var sessao = (await (await motorista.PostAsync("/api/v1/motorista/compartilhamentos/iniciar", null))
             .Content.ReadFromJsonAsync<CompartilhamentoDto>(ApiFactory.Json))!;
         await motorista.PostAsJsonAsync($"/api/v1/motorista/compartilhamentos/{sessao.Id}/localizacoes", new
@@ -119,6 +121,7 @@ public class ExclusaoContaTests(ApiFactory api)
 
         var motoristaId = await api.ComBancoAsync(db => db.Motoristas.Where(m => m.UsuarioId == conta.Id).Select(m => m.Id).SingleAsync());
         Assert.False(await api.ComBancoAsync(db => db.Veiculos.AnyAsync(v => v.MotoristaId == motoristaId)));
+        Assert.False(await api.ComBancoAsync(db => db.ChavesRotasMotorista.AnyAsync(c => c.MotoristaId == motoristaId)));
         Assert.False(await api.ComBancoAsync(db => db.Localizacoes.AnyAsync(l => l.SessaoCompartilhamentoId == sessao.Id)));
         var compartilhamento = await api.ComBancoAsync(db => db.SessoesCompartilhamento.AsNoTracking().SingleAsync(s => s.Id == sessao.Id));
         Assert.Equal(StatusCompartilhamento.ENCERRADA, compartilhamento.Status);

@@ -90,7 +90,9 @@ class _CarregavelState<T> extends State<Carregavel<T>> {
 
   Future<void> _recarregar() async {
     final f = widget.carregar();
-    setState(() => _futuro = f);
+    setState(() {
+      _futuro = f; // bloco: com "=>" o setState receberia o Future e lançaria erro
+    });
     await f.catchError((_) => null as T);
   }
 

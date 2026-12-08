@@ -23,22 +23,32 @@ public static class NotificacoesEtaExtensions
         switch (provedorEta)
         {
             case "GoogleRoutes":
-                services.AddOptions<GoogleRoutesOptions>().BindConfiguration(GoogleRoutesOptions.Secao)
-                    .Validate(o => !string.IsNullOrWhiteSpace(o.ApiKey), "Eta:GoogleRoutes:ApiKey obrigatória.")
-                    .ValidateOnStart();
+                // Eta:GoogleRoutes:ApiKey é opcional: sem ela, só motoristas com chave própria têm ETA.
+                services.AddOptions<GoogleRoutesOptions>().BindConfiguration(GoogleRoutesOptions.Secao);
                 services.AddHttpClient<IProvedorRotas, ProvedorGoogleRoutes>(c => c.Timeout = TimeSpan.FromSeconds(10));
+                services.AddHttpClient<IValidadorChaveRotas, ValidadorChaveGoogle>(c => c.Timeout = TimeSpan.FromSeconds(10));
                 break;
             case "Simulador" when producao:
                 throw new InvalidOperationException("Eta:Provedor=Simulador não é permitido em produção (ETA por linha reta).");
             case "Simulador":
                 services.AddSingleton<IProvedorRotas, ProvedorRotasSimulado>();
+                services.AddSingleton<IValidadorChaveRotas, ValidadorChaveSomenteFormato>();
                 break;
             case "Indisponivel":
                 services.AddSingleton<IProvedorRotas, ProvedorRotasIndisponivel>();
+                services.AddSingleton<IValidadorChaveRotas, ValidadorChaveSomenteFormato>();
                 break;
             default:
                 throw new InvalidOperationException($"Eta:Provedor desconhecido: {provedorEta}.");
         }
+
+        // Chave própria de cada motorista (cifrada com AES-GCM; chave-mestra obrigatória em produção).
+        services.AddOptions<ChavesRotasOptions>().BindConfiguration(ChavesRotasOptions.Secao)
+            .Validate(o => !producao || ChavesRotasOptions.Valida(o.ChaveMestra),
+                "Eta:ChavesMotorista:ChaveMestra obrigatória em produção (32 bytes em Base64).")
+            .ValidateOnStart();
+        services.AddSingleton<ICifraChaveRotas, CifraChaveRotasAesGcm>();
+        services.AddScoped<IChaveRotasService, ChaveRotasService>();
 
         // ---- Push
         var provedorPush = config["Notificacoes:Push:Provedor"] ?? (producao ? "Desligado" : "Simulador");

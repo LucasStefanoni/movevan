@@ -148,6 +148,7 @@ internal sealed class ExclusaoContaService(
                     .SetProperty(x => x.UltimaPrecisaoMetros, (decimal?)null), ct);
             // O motorista e seu código permanecem (o código nunca é reutilizado); o veículo sai.
             await db.Veiculos.Where(v => v.MotoristaId == mid).ExecuteDeleteAsync(ct);
+            await db.ChavesRotasMotorista.Where(c => c.MotoristaId == mid).ExecuteDeleteAsync(ct);
         }
 
         return new ResultadoExclusaoConta(usuarioId, usuario.TipoUsuario, abertos.Count, passageiroIds.Count, gpsEncerrado);
