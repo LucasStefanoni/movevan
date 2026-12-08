@@ -1,5 +1,5 @@
 # Nginx público do MoveVan: TLS, cabeçalhos de segurança, painel Angular e proxy para a API.
-# O domínio vem de DOMINIO no docker-compose (envsubst não é usado: troque "movevan.exemplo.com.br" pelo seu).
+# O domínio vem de DOMINIO (deploy/.env): o entrypoint do nginx substitui ${DOMINIO} ao subir o container.
 
 limit_req_zone $binary_remote_addr zone=auth:10m rate=10r/m;
 limit_req_zone $binary_remote_addr zone=api:10m rate=20r/s;
@@ -11,7 +11,7 @@ map $http_upgrade $connection_upgrade {
 
 server {
     listen 80;
-    server_name movevan.exemplo.com.br;
+    server_name ${DOMINIO};
 
     # Renovação de certificado (certbot --webroot).
     location /.well-known/acme-challenge/ { root /var/www/certbot; }
@@ -21,10 +21,10 @@ server {
 server {
     listen 443 ssl;
     http2 on;
-    server_name movevan.exemplo.com.br;
+    server_name ${DOMINIO};
 
-    ssl_certificate     /etc/letsencrypt/live/movevan.exemplo.com.br/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/movevan.exemplo.com.br/privkey.pem;
+    ssl_certificate     /etc/letsencrypt/live/${DOMINIO}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${DOMINIO}/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_prefer_server_ciphers off;
     ssl_session_cache shared:SSL:10m;
@@ -75,7 +75,7 @@ server {
 
         # CSP do painel: só recursos do próprio domínio + Google Fonts (fonte e ícones do Material).
         # Mitiga XSS, que é o risco do refresh token em sessionStorage (docs/decisoes.md).
-        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://movevan.exemplo.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+        add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://${DOMINIO}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
         add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
         add_header X-Content-Type-Options "nosniff" always;
         add_header X-Frame-Options "DENY" always;
@@ -83,8 +83,12 @@ server {
 
         location = /index.html {
             add_header Cache-Control "no-cache" always;
-            add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://movevan.exemplo.com.br; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
+            add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' wss://${DOMINIO}; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'" always;
             add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+            # add_header num bloco interno descarta os herdados: repete os demais.
+            add_header X-Content-Type-Options "nosniff" always;
+            add_header X-Frame-Options "DENY" always;
+            add_header Referrer-Policy "no-referrer" always;
         }
     }
 }

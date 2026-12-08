@@ -21,7 +21,7 @@ git clone <repositório> /opt/movevan && cd /opt/movevan/deploy
 cp .env.example .env && chmod 600 .env        # preencher segredos fortes
 mkdir -p secrets backups certbot-www
 echo '{}' > secrets/firebase.json              # substituir pela conta de serviço se PUSH_PROVEDOR=Firebase
-# trocar movevan.exemplo.com.br pelo domínio em nginx/movevan.conf
+# DOMINIO no .env alimenta o Nginx (nginx/movevan.conf.template) e o AllowedHosts da API
 ```
 
 1. Certificado TLS (uma vez): `certbot certonly --standalone -d <domínio>` com o Nginx parado; depois a renovação

@@ -10,7 +10,8 @@ COPY frontend/admin-angular/ ./
 RUN npx ng build --configuration production
 
 FROM nginx:1.27-alpine AS final
-COPY deploy/nginx/movevan.conf /etc/nginx/conf.d/default.conf
+# O entrypoint do nginx troca ${DOMINIO} pelo valor do ambiente e grava em conf.d/default.conf.
+COPY deploy/nginx/movevan.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/nginx/proxy-api.inc /etc/nginx/conf.d/proxy-api.inc
 COPY --from=build /app/dist/admin-angular/browser /usr/share/nginx/html
 EXPOSE 80 443

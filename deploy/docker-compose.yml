@@ -66,6 +66,9 @@ services:
   web:
     image: movevan-web:${VERSAO:-latest}
     build: { context: .., dockerfile: frontend/admin-angular/Dockerfile }
+    environment:
+      DOMINIO: ${DOMINIO}
+      NGINX_ENVSUBST_FILTER: "^DOMINIO$"   # só DOMINIO é substituído; variáveis do nginx ($host etc.) ficam
     ports:
       - "80:80"
       - "443:443"
