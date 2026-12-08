@@ -6,6 +6,12 @@ val propriedadesLocais = Properties().apply {
     if (arquivo.exists()) arquivo.inputStream().use { load(it) }
 }
 
+// Chave de upload da Google Play (fora do git): android/key.properties → storeFile, storePassword, keyAlias, keyPassword.
+val propriedadesAssinatura = Properties().apply {
+    val arquivo = rootProject.file("key.properties")
+    if (arquivo.exists()) arquivo.inputStream().use { load(it) }
+}
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -37,11 +43,21 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (propriedadesAssinatura.containsKey("storeFile")) {
+            create("upload") {
+                storeFile = file(propriedadesAssinatura.getProperty("storeFile"))
+                storePassword = propriedadesAssinatura.getProperty("storePassword")
+                keyAlias = propriedadesAssinatura.getProperty("keyAlias")
+                keyPassword = propriedadesAssinatura.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Sem key.properties, o release sai com a chave de debug (serve para testes, a Play recusa).
+            signingConfig = signingConfigs.findByName("upload") ?: signingConfigs.getByName("debug")
         }
     }
 }
