@@ -77,6 +77,75 @@ public class ChaveRotasTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.Forbidden, (await responsavel.PutAsJsonAsync(Rota, new { chave = Chave })).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(Rota)).StatusCode);
     }
+
+    private static string RotaAdmin(long usuarioId) => $"/api/v1/admin/usuarios/{usuarioId}/chave-rotas";
+
+    [Fact]
+    public async Task Admin_cadastra_troca_e_remove_a_chave_do_motorista_com_auditoria_sem_a_chave()
+    {
+        var (conta, _, motorista) = await api.MotoristaAprovadoAsync();
+        var admin = await api.ClienteAdminAsync();
+        var rota = RotaAdmin(conta.Id);
+
+        Assert.False((await admin.GetFromJsonAsync<ChaveRotasDto>(rota, ApiFactory.Json))!.Configurada);
+
+        var salvar = await admin.PutAsJsonAsync(rota, new { chave = Chave });
+        await ApiFactory.Garantir(salvar, HttpStatusCode.OK);
+        Assert.DoesNotContain(Chave, await salvar.Content.ReadAsStringAsync());
+        Assert.Equal("stuv", (await salvar.Content.ReadFromJsonAsync<ChaveRotasDto>(ApiFactory.Json))!.Final);
+
+        // O motorista vê no app a chave que o admin cadastrou (é a mesma configuração).
+        Assert.Equal("stuv", (await motorista.GetFromJsonAsync<ChaveRotasDto>(Rota, ApiFactory.Json))!.Final);
+
+        // Troca pelo motorista no app; o admin vê a nova.
+        await ApiFactory.Garantir(await motorista.PutAsJsonAsync(Rota, new { chave = "AIzaSyB000000000abcdefghijklmnopqrswxyz" }), HttpStatusCode.OK);
+        Assert.Equal("wxyz", (await admin.GetFromJsonAsync<ChaveRotasDto>(rota, ApiFactory.Json))!.Final);
+
+        // Troca pelo admin: auditoria com o final anterior e o novo, nunca a chave.
+        await ApiFactory.Garantir(await admin.PutAsJsonAsync(rota, new { chave = Chave }), HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(rota)).StatusCode);
+        Assert.False((await motorista.GetFromJsonAsync<ChaveRotasDto>(Rota, ApiFactory.Json))!.Configurada);
+        Assert.Equal(HttpStatusCode.NoContent, (await admin.DeleteAsync(rota)).StatusCode); // idempotente, sem nova auditoria
+
+        var auditorias = await api.ComBancoAsync(db => db.Auditorias.AsNoTracking()
+            .Where(a => a.EntidadeId == conta.Id.ToString() && a.Acao.StartsWith("CHAVE_ROTAS"))
+            .OrderBy(a => a.Id).ToListAsync());
+        Assert.Equal(["CHAVE_ROTAS_DEFINIDA_ADMIN", "CHAVE_ROTAS_DEFINIDA_ADMIN", "CHAVE_ROTAS_REMOVIDA_ADMIN"],
+            auditorias.Select(a => a.Acao));
+        Assert.All(auditorias, a => Assert.NotNull(a.UsuarioId));
+        Assert.Null(auditorias[0].ValoresAnteriores);
+        Assert.Contains("stuv", auditorias[0].ValoresNovos);
+        Assert.Contains("wxyz", auditorias[1].ValoresAnteriores);
+        Assert.Contains("stuv", auditorias[2].ValoresAnteriores);
+        Assert.All(auditorias, a => Assert.DoesNotContain("AIza", (a.ValoresAnteriores ?? "") + a.ValoresNovos));
+    }
+
+    [Fact]
+    public async Task Admin_recebe_erro_de_validacao_e_404_para_quem_nao_e_motorista()
+    {
+        var (conta, _, _) = await api.MotoristaAprovadoAsync();
+        var admin = await api.ClienteAdminAsync();
+
+        var invalida = await admin.PutAsJsonAsync(RotaAdmin(conta.Id), new { chave = "minha-chave" });
+        Assert.Equal(HttpStatusCode.BadRequest, invalida.StatusCode);
+        Assert.Equal("application/problem+json", invalida.Content.Headers.ContentType?.MediaType);
+
+        var responsavelId = await api.ComBancoAsync(db => db.Usuarios.Where(u => u.TipoUsuario == TipoUsuario.RESPONSAVEL)
+            .Select(u => u.Id).FirstAsync());
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(RotaAdmin(responsavelId))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.PutAsJsonAsync(RotaAdmin(responsavelId), new { chave = Chave })).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await admin.GetAsync(RotaAdmin(999_999_999))).StatusCode);
+    }
+
+    [Fact]
+    public async Task Motorista_e_responsavel_nao_usam_a_rota_do_admin()
+    {
+        var (conta, _, motorista) = await api.MotoristaAprovadoAsync();
+        var responsavel = await api.ClienteAprovadoAsync(TipoUsuario.RESPONSAVEL);
+        Assert.Equal(HttpStatusCode.Forbidden, (await motorista.PutAsJsonAsync(RotaAdmin(conta.Id), new { chave = Chave })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await responsavel.GetAsync(RotaAdmin(conta.Id))).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await api.CreateClient().GetAsync(RotaAdmin(conta.Id))).StatusCode);
+    }
 }
 
 /// <summary>Provedor de rotas que grava a chave recebida em cada cálculo.</summary>

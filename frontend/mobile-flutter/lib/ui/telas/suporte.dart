@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../comum.dart';
@@ -50,7 +51,31 @@ class TelaSuporte extends StatelessWidget {
             onTap: () => _faleConosco(context),
           ),
         ),
+        const SizedBox(height: 24),
+        const VersaoDoApp(),
       ]),
+    );
+  }
+}
+
+/// Versão instalada, lida do próprio pacote (vem do `version:` do pubspec no build), para o suporte saber qual
+/// versão a pessoa tem. Não precisa ser alterada à mão: muda sozinha a cada nova versão gerada.
+class VersaoDoApp extends StatelessWidget {
+  const VersaoDoApp({super.key});
+
+  static final Future<PackageInfo> _info = PackageInfo.fromPlatform();
+
+  @override
+  Widget build(BuildContext context) {
+    final tema = Theme.of(context);
+    return FutureBuilder<PackageInfo>(
+      future: _info,
+      builder: (context, s) {
+        final versao = s.data?.version;
+        if (versao == null || versao.isEmpty) return const SizedBox.shrink();
+        return Text('MoveVan versão $versao',
+            textAlign: TextAlign.center, style: tema.textTheme.bodySmall?.copyWith(color: tema.colorScheme.onSurfaceVariant));
+      },
     );
   }
 }

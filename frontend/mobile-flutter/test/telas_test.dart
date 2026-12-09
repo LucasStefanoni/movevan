@@ -7,6 +7,7 @@ import 'package:movevan/core/sessao.dart';
 import 'package:movevan/core/tempo_real.dart';
 import 'package:movevan/gps/rastreador.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:movevan/ui/app.dart';
 import 'package:movevan/ui/comum.dart';
 import 'package:movevan/ui/telas/suporte.dart';
@@ -86,7 +87,9 @@ void main() {
     expect(oculta(), isTrue);
   });
 
-  testWidgets('sem login, "Fale conosco" abre a tela de suporte', (tester) async {
+  testWidgets('sem login, "Fale conosco" abre a tela de suporte, que mostra a versão instalada', (tester) async {
+    PackageInfo.setMockInitialValues(
+        appName: 'MoveVan', packageName: 'movevan.br', version: '1.0.3', buildNumber: '4', buildSignature: '');
     final s = _servicos((r) async => json({}, 401));
     await tester.pumpWidget(MoveVanApp(servicos: s));
     await s.sessao.restaurar();
@@ -99,6 +102,7 @@ void main() {
 
     expect(find.text('Ajuda e suporte'), findsOneWidget);
     expect(find.text('Fale conosco'), findsOneWidget);
+    expect(find.text('MoveVan versão 1.0.3'), findsOneWidget);
   });
 
   testWidgets('lua liga o modo escuro, sol volta ao claro, e a escolha é gravada', (tester) async {

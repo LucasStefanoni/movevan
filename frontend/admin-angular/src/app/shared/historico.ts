@@ -15,6 +15,8 @@ const ACOES: Record<string, string> = {
   SENHA_REDEFINIDA: 'Senha redefinida',
   REUSO_REFRESH_TOKEN_DETECTADO: 'Reutilização de sessão detectada',
   PARAMETRO_ALTERADO: 'Parâmetro alterado',
+  CHAVE_ROTAS_DEFINIDA_ADMIN: 'Chave Google de rotas definida pelo administrador',
+  CHAVE_ROTAS_REMOVIDA_ADMIN: 'Chave Google de rotas removida pelo administrador',
   VINCULO_APROVADO: 'Vínculo aprovado',
   TROCA_MOTORISTA_APROVADA: 'Troca de motorista aprovada',
   VINCULO_REJEITADO: 'Vínculo rejeitado',

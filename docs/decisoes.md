@@ -499,3 +499,14 @@ um pouco menos eficiente, mas o modo mais compatível. Confirmado no celular de 
   certificado. Salvar a chave de novo forçou outra verificação. Se acontecer de novo: salvar a chave (ou limpar os
   dados do app) antes de suspeitar do código. O Hybrid Composition pode não ter sido necessário (o modo padrão nunca
   foi testado com a chave já liberada); fica mantido por ser o modo mais compatível.
+
+## 2026-12-08 — Chave de rotas também pelo painel; versão do app na tela de suporte
+- O administrador pode cadastrar, trocar ou remover a chave Google (Routes API) de um motorista no detalhe da conta
+  (`/api/v1/admin/usuarios/{id}/chave-rotas`, `{id}` = usuário do motorista; 404 para quem não é motorista). É a
+  mesma configuração do app: quem salvar por último vale, e cada lado vê o final da chave que o outro cadastrou.
+- Mesma validação (formato + teste real no Google) e mesma cifra. A chave nunca volta na API nem no painel.
+- Ação do administrador gera auditoria (`CHAVE_ROTAS_DEFINIDA_ADMIN` / `CHAVE_ROTAS_REMOVIDA_ADMIN`, entidade
+  `Usuario`) só com os 4 últimos caracteres, anterior e novo; aparece no histórico da conta. Remover sem chave
+  cadastrada não gera registro. Alterações do próprio motorista seguem sem auditoria (não são administrativas).
+- Ajuda e suporte mostra "MoveVan versão X.Y.Z", lida do pacote instalado (`package_info_plus`), que vem do
+  `version:` do `pubspec.yaml` no build. Não há número a atualizar à mão.

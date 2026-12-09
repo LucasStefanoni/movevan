@@ -259,3 +259,10 @@ export interface DocumentoLegalVigente {
   dataPublicacao: string;
   conteudo: string;
 }
+
+/** Chave Google (Routes API) do motorista: nunca vem a chave, só se está configurada e os 4 últimos caracteres. */
+export interface ChaveRotas {
+  configurada: boolean;
+  final: string | null;
+  dataAtualizacao: string | null;
+}

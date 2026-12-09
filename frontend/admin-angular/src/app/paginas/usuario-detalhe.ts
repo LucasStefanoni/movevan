@@ -12,6 +12,7 @@ import { CadastroDetalhe, DecisaoCadastro } from '../core/modelos';
 import { CampoComponent, DadosConfirmacao, StatusComponent, confirmar } from '../shared/componentes';
 import { CpfPipe, DataHoraPipe, RotuloPipe, TelefonePipe, rotulo } from '../shared/formatacao';
 import { HistoricoComponent } from '../shared/historico';
+import { ChaveRotasComponent } from './chave-rotas';
 
 type Acao = 'aprovar' | 'rejeitar' | 'bloquear' | 'desativar' | 'reativar';
 
@@ -19,7 +20,7 @@ type Acao = 'aprovar' | 'rejeitar' | 'bloquear' | 'desativar' | 'reativar';
 @Component({
   selector: 'rv-usuario-detalhe',
   imports: [MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, RouterLink, StatusComponent, CampoComponent,
-    HistoricoComponent, CpfPipe, TelefonePipe, DataHoraPipe, RotuloPipe],
+    HistoricoComponent, ChaveRotasComponent, CpfPipe, TelefonePipe, DataHoraPipe, RotuloPipe],
   template: `
     <a mat-button routerLink="/usuarios"><mat-icon>arrow_back</mat-icon> Contas</a>
     @if (ocupado()) { <mat-progress-bar mode="indeterminate" /> }
@@ -59,6 +60,13 @@ type Acao = 'aprovar' | 'rejeitar' | 'bloquear' | 'desativar' | 'reativar';
         </mat-card-content>
       </mat-card>
 
+      @if (u.tipoUsuario === 'MOTORISTA') {
+        <h2>Previsão de chegada</h2>
+        <p class="explicacao">Chave Google (Routes API) usada para calcular a previsão de chegada da van. O motorista também
+          pode cadastrá-la no app; é a mesma configuração.</p>
+        <rv-chave-rotas [usuarioId]="u.id" (alterada)="versao.update(v => v + 1)" />
+      }
+
       <h2>Histórico</h2>
       <mat-card appearance="outlined">
         <mat-card-content><rv-historico entidade="Usuario" [entidadeId]="u.id" [versao]="versao()" /></mat-card-content>
@@ -69,6 +77,7 @@ type Acao = 'aprovar' | 'rejeitar' | 'bloquear' | 'desativar' | 'reativar';
     .titulo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .titulo h1 { margin: 8px 0; }
     .acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+    .explicacao { margin: -8px 0 12px; color: var(--mat-sys-on-surface-variant); }
   `,
 })
 export class UsuarioDetalhePage {

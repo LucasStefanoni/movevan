@@ -118,7 +118,8 @@ public class CadastrosTests(ApiFactory api)
         var resposta = await cliente.PostAsJsonAsync("/api/v1/passageiros", new
         {
             nomeCompleto = "Teste Idade",
-            dataNascimento = DateOnly.FromDateTime(DateTime.UtcNow.AddYears(anos).AddDays(anos > 0 ? 1 : 0))
+            // Mesmo "hoje" do servidor (São Paulo); em UTC a data vira 3h antes e o teste falhava entre 21h e 0h.
+            dataNascimento = ValidacoesSchoolTransport.HojeEmSaoPaulo(DateTime.UtcNow).AddYears(anos).AddDays(anos > 0 ? 1 : 0)
         }, ApiFactory.Json);
 
         await ApiFactory.Garantir(resposta, HttpStatusCode.BadRequest);

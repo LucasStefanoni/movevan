@@ -48,7 +48,9 @@ public static class NotificacoesEtaExtensions
                 "Eta:ChavesMotorista:ChaveMestra obrigatória em produção (32 bytes em Base64).")
             .ValidateOnStart();
         services.AddSingleton<ICifraChaveRotas, CifraChaveRotasAesGcm>();
+        services.AddScoped<GravacaoChaveRotas>();
         services.AddScoped<IChaveRotasService, ChaveRotasService>();
+        services.AddScoped<IChaveRotasAdminService, ChaveRotasAdminService>();
 
         // ---- Push
         var provedorPush = config["Notificacoes:Push:Provedor"] ?? (producao ? "Desligado" : "Simulador");

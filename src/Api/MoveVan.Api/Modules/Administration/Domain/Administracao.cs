@@ -53,6 +53,8 @@ public static class AcoesAuditoria
     public const string SenhaRedefinida = "SENHA_REDEFINIDA";
     public const string DocumentoLegalPublicado = "DOCUMENTO_LEGAL_PUBLICADO";
     public const string ContaExcluidaTitular = "CONTA_EXCLUIDA_TITULAR";
+    public const string ChaveRotasDefinidaAdmin = "CHAVE_ROTAS_DEFINIDA_ADMIN";
+    public const string ChaveRotasRemovidaAdmin = "CHAVE_ROTAS_REMOVIDA_ADMIN";
 }
 
 /// <summary>Parâmetro operacional configurável (adendo seção 24 / Apêndice A).</summary>

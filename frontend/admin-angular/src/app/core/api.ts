@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CadastroDetalhe,
+  ChaveRotas,
   CadastroResumo,
   DocumentoLegalAdmin,
   DecisaoCadastro,
@@ -62,6 +63,20 @@ export class AdminApi {
 
   alterarSituacaoUsuario(id: number, acao: 'bloquear' | 'desativar' | 'reativar', motivo: string): Observable<DecisaoCadastro> {
     return this.http.post<DecisaoCadastro>(`${BASE}/usuarios/${id}/${acao}`, { motivo });
+  }
+
+  // ---------------------------------------------------------------- chave de rotas do motorista
+  chaveRotas(usuarioId: number): Observable<ChaveRotas> {
+    return this.http.get<ChaveRotas>(`${BASE}/usuarios/${usuarioId}/chave-rotas`);
+  }
+
+  /** Valida no Google e grava; a resposta traz só o final da chave. */
+  salvarChaveRotas(usuarioId: number, chave: string): Observable<ChaveRotas> {
+    return this.http.put<ChaveRotas>(`${BASE}/usuarios/${usuarioId}/chave-rotas`, { chave });
+  }
+
+  removerChaveRotas(usuarioId: number): Observable<void> {
+    return this.http.delete<void>(`${BASE}/usuarios/${usuarioId}/chave-rotas`);
   }
 
   // ---------------------------------------------------------------- vínculos
