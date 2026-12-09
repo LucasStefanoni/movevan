@@ -485,3 +485,17 @@ São Paulo. A spec ("Ponto de embarque") pede que o responsável possa **pesquis
   refaz a busca. Sem geocodificador (ex.: web) o marcador continua sendo posto à mão.
 - O mapa passa a acompanhar o marcador quando ele muda (CEP, "Minha localização"); antes a câmera ficava parada.
 - Fornecedores de mapas/geocoding entram na avaliação de fornecedores da LGPD (spec seção 10). **[confirmar]**
+
+## 2026-12-08 — Mapa no Android em Hybrid Composition
+No celular de teste o mapa do ponto de embarque ficou em branco (só o logo do Google e os botões +/−), com a
+mesma chave e assinatura que funcionam no emulador. O modo padrão do plugin (Texture Layer Hybrid Composition)
+tem histórico de mapa em branco em alguns aparelhos; o emulador usa o renderizador antigo do Maps e não reproduz.
+O app passa a usar **Hybrid Composition** no Android (`useAndroidViewSurface = true`, em `carregar_mapa_stub.dart`):
+um pouco menos eficiente, mas o modo mais compatível. Confirmado no celular de teste (mapa voltou a aparecer).
+- Depois: a versão 1.0.3 instalada pela Play Store continuou com o mapa em branco, enquanto o APK funcionava. O
+  certificado da Play (`D2:68:…:2D:2D`) já estava na restrição da chave "MoveVan Android". Tirar a restrição
+  "Apps Android" fez o mapa aparecer; ao recolocá-la com os mesmos 3 SHA-1 ele continuou aparecendo. Causa
+  provável: recusa de autorização guardada pelo Maps SDK no aparelho, desde a instalação anterior à liberação do
+  certificado. Salvar a chave de novo forçou outra verificação. Se acontecer de novo: salvar a chave (ou limpar os
+  dados do app) antes de suspeitar do código. O Hybrid Composition pode não ter sido necessário (o modo padrão nunca
+  foi testado com a chave já liberada); fica mantido por ser o modo mais compatível.
