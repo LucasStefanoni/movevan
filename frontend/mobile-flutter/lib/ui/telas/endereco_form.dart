@@ -222,7 +222,7 @@ class EnderecoFormState extends State<EnderecoForm> {
           style: Theme.of(context).textTheme.bodySmall,
         ),
         const SizedBox(height: 8),
-        MapaMoveVan(destino: _ponto, aoMoverDestino: _marcar, altura: 260),
+        MapaMoveVan(destino: _ponto, aoMoverDestino: _marcar, altura: 260, interativo: true),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 8, children: [
           OutlinedButton.icon(

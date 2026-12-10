@@ -1,5 +1,7 @@
 import 'dart:ui' as ui;
 
+import 'package:flutter/foundation.dart' show Factory;
+import 'package:flutter/gestures.dart' show EagerGestureRecognizer, OneSequenceGestureRecognizer;
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,8 +10,18 @@ import '../config.dart';
 /// Mapa do app: ponto de embarque (destino) e, quando houver, a van. Com [aoMoverDestino], o marcador do destino
 /// pode ser arrastado ou o mapa tocado para reposicionar (RF-07: ajuste no mapa).
 /// Sem chave da Google Maps Platform, mostra as coordenadas em texto (o app continua funcional).
+/// Com [interativo], o mapa pode ser arrastado com o dedo mesmo dentro de uma tela com rolagem e mostra um botão
+/// para voltar ao ponto de embarque (telas do passageiro).
 class MapaMoveVan extends StatefulWidget {
-  const MapaMoveVan({super.key, required this.destino, this.van, this.vanDesatualizada = false, this.aoMoverDestino, this.altura = 280});
+  const MapaMoveVan({
+    super.key,
+    required this.destino,
+    this.van,
+    this.vanDesatualizada = false,
+    this.aoMoverDestino,
+    this.altura = 280,
+    this.interativo = false,
+  });
 
   final LatLng destino;
   final LatLng? van;
@@ -17,15 +29,20 @@ class MapaMoveVan extends StatefulWidget {
   final ValueChanged<LatLng>? aoMoverDestino;
   final double altura;
 
+  /// Arrastar com um dedo (o mapa fica com o gesto em vez da rolagem da tela) e botão "centralizar no ponto".
+  final bool interativo;
+
   @override
   State<MapaMoveVan> createState() => _MapaMoveVanState();
 }
 
-const _semPontosDeInteresse = '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
+const _semPontosDeInteresse =
+    '{"featureType":"poi","stylers":[{"visibility":"off"}]},'
     '{"featureType":"transit.station","stylers":[{"visibility":"off"}]}';
 
 /// Mapa noturno para o modo escuro do app (um mapa branco ofuscaria a tela escura).
-const _noturno = '{"elementType":"geometry","stylers":[{"color":"#242f3e"}]},'
+const _noturno =
+    '{"elementType":"geometry","stylers":[{"color":"#242f3e"}]},'
     '{"elementType":"labels.text.stroke","stylers":[{"color":"#242f3e"}]},'
     '{"elementType":"labels.text.fill","stylers":[{"color":"#a5b1c2"}]},'
     '{"featureType":"road","elementType":"geometry","stylers":[{"color":"#38414e"}]},'
@@ -123,26 +140,52 @@ class _MapaMoveVanState extends State<MapaMoveVan> {
         ),
     };
 
+    final mapa = GoogleMap(
+      initialCameraPosition: CameraPosition(target: widget.destino, zoom: 16),
+      markers: marcadores,
+      onTap: widget.aoMoverDestino,
+      // Ao marcar o ponto, toques em lojas/locais do Google abririam o balão do local em vez de mover o marcador.
+      style: estiloMapa(
+        escuro: Theme.of(context).brightness == Brightness.dark,
+        editando: widget.aoMoverDestino != null,
+      ),
+      myLocationButtonEnabled: false,
+      mapToolbarEnabled: false,
+      onMapCreated: (c) {
+        _controle = c;
+        if (widget.van != null) c.animateCamera(CameraUpdate.newLatLngBounds(_limites(), 64));
+      },
+      // Dentro de ListView a rolagem da tela ficava com o arrasto vertical: o mapa só aceitava +/− e toque duplo.
+      gestureRecognizers: widget.interativo
+          ? {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)}
+          : const <Factory<OneSequenceGestureRecognizer>>{},
+    );
+
     return SizedBox(
       height: widget.altura,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: GoogleMap(
-          initialCameraPosition: CameraPosition(target: widget.destino, zoom: 16),
-          markers: marcadores,
-          onTap: widget.aoMoverDestino,
-          // Ao marcar o ponto, toques em lojas/locais do Google abririam o balão do local em vez de mover o marcador.
-          style: estiloMapa(
-            escuro: Theme.of(context).brightness == Brightness.dark,
-            editando: widget.aoMoverDestino != null,
-          ),
-          myLocationButtonEnabled: false,
-          mapToolbarEnabled: false,
-          onMapCreated: (c) {
-            _controle = c;
-            if (widget.van != null) c.animateCamera(CameraUpdate.newLatLngBounds(_limites(), 64));
-          },
-        ),
+        child: !widget.interativo
+            ? mapa
+            : Stack(
+                children: [
+                  mapa,
+                  Positioned(
+                    top: 8,
+                    right: 8,
+                    child: Material(
+                      color: Theme.of(context).colorScheme.surface,
+                      shape: const CircleBorder(),
+                      elevation: 2,
+                      child: IconButton(
+                        tooltip: 'Centralizar no ponto de embarque',
+                        icon: const Icon(Icons.filter_center_focus),
+                        onPressed: () => _controle?.animateCamera(CameraUpdate.newLatLngZoom(widget.destino, 16)),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
       ),
     );
   }
@@ -163,13 +206,20 @@ class _SemMapa extends StatelessWidget {
       height: altura,
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: tema.colorScheme.surfaceContainerHighest, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: tema.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(Icons.map_outlined, size: 40, color: tema.colorScheme.onSurfaceVariant),
           const SizedBox(height: 8),
-          Text('Mapa indisponível (chave do Google Maps não configurada)', textAlign: TextAlign.center, style: tema.textTheme.bodySmall),
+          Text(
+            'Mapa indisponível (chave do Google Maps não configurada)',
+            textAlign: TextAlign.center,
+            style: tema.textTheme.bodySmall,
+          ),
           const SizedBox(height: 12),
           Text('Embarque: ${fmt(destino)}', style: tema.textTheme.bodyMedium),
           if (van != null) Text('Van: ${fmt(van!)}', style: tema.textTheme.bodyMedium),

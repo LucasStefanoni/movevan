@@ -260,7 +260,7 @@ class _TelaPassageiroState extends State<TelaPassageiro> {
               Text(e.resumo),
               if (e.referencia != null) Text('Referência: ${e.referencia}'),
               const SizedBox(height: 8),
-              MapaMoveVan(destino: LatLng(e.latitude, e.longitude), altura: 180),
+              MapaMoveVan(destino: LatLng(e.latitude, e.longitude), altura: 180, interativo: true),
             ],
     );
   }

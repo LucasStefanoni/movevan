@@ -510,3 +510,11 @@ um pouco menos eficiente, mas o modo mais compatível. Confirmado no celular de 
   cadastrada não gera registro. Alterações do próprio motorista seguem sem auditoria (não são administrativas).
 - Ajuda e suporte mostra "MoveVan versão X.Y.Z", lida do pacote instalado (`package_info_plus`), que vem do
   `version:` do `pubspec.yaml` no build. Não há número a atualizar à mão.
+
+## 2026-12-10 — Mapa do passageiro arrastável e botão de centralizar no ponto de embarque
+- Nos mapas das telas do passageiro (detalhe e cadastro/edição do endereço) o mapa fica dentro de uma lista com
+  rolagem, que capturava o arrasto: só funcionavam +/− e toque duplo. `MapaMoveVan(interativo: true)` dá o gesto ao
+  mapa (`EagerGestureRecognizer`) enquanto o dedo está sobre ele; fora do mapa a tela rola normalmente.
+- Com `interativo`, um botão no canto superior direito volta a câmera ao ponto de embarque (zoom 16).
+- O mapa de acompanhamento do responsável não mudou (pedido restrito ao passageiro).
+- App 1.0.5 (código 6).
