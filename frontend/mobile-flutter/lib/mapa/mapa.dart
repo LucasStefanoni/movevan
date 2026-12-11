@@ -83,6 +83,9 @@ Future<BitmapDescriptor> _desenharIconeVan() async {
 
 class _MapaMoveVanState extends State<MapaMoveVan> {
   GoogleMapController? _controle;
+
+  /// A pessoa arrastou ou deu zoom: o mapa para de reenquadrar a van sozinho.
+  bool _mexeuNoMapa = false;
   BitmapDescriptor? _van;
 
   @override
@@ -98,8 +101,9 @@ class _MapaMoveVanState extends State<MapaMoveVan> {
   @override
   void didUpdateWidget(MapaMoveVan antigo) {
     super.didUpdateWidget(antigo);
-    // Acompanha a van enquanto ela se move.
+    // Acompanha a van enquanto ela se move, até a pessoa mexer no mapa (senão a atualização da van desfaria o arrasto).
     if (widget.van != null && widget.van != antigo.van) {
+      if (_mexeuNoMapa) return;
       _controle?.animateCamera(CameraUpdate.newLatLngBounds(_limites(), 64));
     } else if (widget.van == null && widget.destino != antigo.destino) {
       // Ponto de embarque mudou (busca por CEP, localização atual, toque): o mapa acompanha o marcador.
@@ -140,25 +144,28 @@ class _MapaMoveVanState extends State<MapaMoveVan> {
         ),
     };
 
-    final mapa = GoogleMap(
-      initialCameraPosition: CameraPosition(target: widget.destino, zoom: 16),
-      markers: marcadores,
-      onTap: widget.aoMoverDestino,
-      // Ao marcar o ponto, toques em lojas/locais do Google abririam o balão do local em vez de mover o marcador.
-      style: estiloMapa(
-        escuro: Theme.of(context).brightness == Brightness.dark,
-        editando: widget.aoMoverDestino != null,
+    final mapa = Listener(
+      onPointerDown: (_) => _mexeuNoMapa = widget.interativo,
+      child: GoogleMap(
+        initialCameraPosition: CameraPosition(target: widget.destino, zoom: 16),
+        markers: marcadores,
+        onTap: widget.aoMoverDestino,
+        // Ao marcar o ponto, toques em lojas/locais do Google abririam o balão do local em vez de mover o marcador.
+        style: estiloMapa(
+          escuro: Theme.of(context).brightness == Brightness.dark,
+          editando: widget.aoMoverDestino != null,
+        ),
+        myLocationButtonEnabled: false,
+        mapToolbarEnabled: false,
+        onMapCreated: (c) {
+          _controle = c;
+          if (widget.van != null) c.animateCamera(CameraUpdate.newLatLngBounds(_limites(), 64));
+        },
+        // Dentro de ListView a rolagem da tela ficava com o arrasto vertical: o mapa só aceitava +/− e toque duplo.
+        gestureRecognizers: widget.interativo
+            ? {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)}
+            : const <Factory<OneSequenceGestureRecognizer>>{},
       ),
-      myLocationButtonEnabled: false,
-      mapToolbarEnabled: false,
-      onMapCreated: (c) {
-        _controle = c;
-        if (widget.van != null) c.animateCamera(CameraUpdate.newLatLngBounds(_limites(), 64));
-      },
-      // Dentro de ListView a rolagem da tela ficava com o arrasto vertical: o mapa só aceitava +/− e toque duplo.
-      gestureRecognizers: widget.interativo
-          ? {Factory<OneSequenceGestureRecognizer>(EagerGestureRecognizer.new)}
-          : const <Factory<OneSequenceGestureRecognizer>>{},
     );
 
     return SizedBox(

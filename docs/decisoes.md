@@ -518,3 +518,11 @@ um pouco menos eficiente, mas o modo mais compatível. Confirmado no celular de 
 - Com `interativo`, um botão no canto superior direito volta a câmera ao ponto de embarque (zoom 16).
 - O mapa de acompanhamento do responsável não mudou (pedido restrito ao passageiro).
 - App 1.0.5 (código 6).
+
+## 2026-12-10 — Mapa do acompanhamento também arrastável, com botão de centralizar
+- O mapa de "Abrir acompanhamento" (responsável) usa `MapaMoveVan(interativo: true)`: arrasto com o dedo e botão
+  que volta ao ponto de embarque.
+- Esse mapa reenquadrava van + ponto a cada posição recebida, o que desfaria o arrasto. Depois que a pessoa toca no
+  mapa, ele deixa de se reenquadrar sozinho (a van continua se movendo); ao reabrir a tela volta ao comportamento
+  automático.
+- App 1.0.6 (código 7).
